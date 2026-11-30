@@ -222,6 +222,21 @@ AR needs a device: the iOS simulator has no ARKit, and an Android emulator has n
 Google Play Services for AR is installed. The Android views report why they failed to initialize
 (`onInitializationStatusChange`).
 
+## AI agents
+
+The package ships an [Agent Skill](https://agentskills.io) for coding agents, in
+`node_modules/expo-arcgis-toolkit/skills/expo-arcgis-toolkit/`. To install it in Claude Code:
+
+```text
+/plugin marketplace add alex-krassavin/expo-arcgis
+/plugin install expo-arcgis-toolkit@expo-arcgis
+```
+
+The plugin installs the `expo-arcgis` plugin with it. For Codex, Cursor, Gemini CLI, GitHub
+Copilot and other agents, run `npx skills add ./node_modules/expo-arcgis-toolkit`.
+[AI agents](https://mapforge.dev/guides/ai-agents/) has each agent's steps, and the docs as
+`llms.txt`.
+
 ## License
 
 MIT © Alexandr Krassavin. See [LICENSE](./LICENSE).

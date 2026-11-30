@@ -158,6 +158,20 @@ npm install
 ARCGIS_API_KEY=your_key npx expo run:android   # or run:ios (needs Xcode 26+)
 ```
 
+## AI agents
+
+The package ships an [Agent Skill](https://agentskills.io) for coding agents, in
+`node_modules/expo-arcgis/skills/expo-arcgis/`. To install it in Claude Code:
+
+```text
+/plugin marketplace add alex-krassavin/expo-arcgis
+/plugin install expo-arcgis@expo-arcgis
+```
+
+For Codex, Cursor, Gemini CLI, GitHub Copilot and other agents, run
+`npx skills add ./node_modules/expo-arcgis`. [AI agents](https://mapforge.dev/guides/ai-agents/)
+has each agent's steps, and the docs as `llms.txt`.
+
 ## License
 
 MIT © Alexandr Krassavin. See [LICENSE](./LICENSE).

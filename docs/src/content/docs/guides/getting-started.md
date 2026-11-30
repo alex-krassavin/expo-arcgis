@@ -104,3 +104,9 @@ import { Compass, Scalebar } from 'expo-arcgis-toolkit';
 
 The [Toolkit guide](/guides/toolkit/) lists every component. A few exist on one platform only: see
 [Platform differences](/guides/platform-differences/).
+
+## With an AI agent
+
+Install the packages' skills, so that Claude Code, Codex, Cursor and other coding agents write
+expo-arcgis code, not ArcGIS JavaScript code. [AI agents](/guides/ai-agents/) shows how for each
+agent.
