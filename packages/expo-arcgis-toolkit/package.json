@@ -12,11 +12,13 @@
     "ios/*.swift",
     "ios/*.podspec",
     "expo-module.config.json",
-    "app.plugin.js"
+    "app.plugin.js",
+    "skills"
   ],
   "scripts": {
     "build": "tsc -p .",
-    "prepack": "npm run build"
+    "prepack": "npm run build && node ../../scripts/pack-skill.mjs copy",
+    "postpack": "node ../../scripts/pack-skill.mjs clean"
   },
   "keywords": [
     "react-native",

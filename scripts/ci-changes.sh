@@ -11,10 +11,11 @@ set -uo pipefail
 base=${1:-}
 head=${2:-}
 
-# Documentation: the site, the samples it embeds, the agent skills, Markdown at the root, the
-# packages' READMEs, changelogs and licenses, and the docs workflow. Not the packages' other
-# Markdown: etc/expo-arcgis.api.md is the public API report, which CI checks.
-docs='^(docs/|example/|skills/|[^/]+\.md$|LICENSE$|packages/[^/]+/(README\.md|CHANGELOG\.md|LICENSE)$|\.github/workflows/docs\.yml$)'
+# Documentation: the site, the samples it embeds, the agent skills and their Claude Code
+# marketplace, Markdown at the root, the packages' READMEs, changelogs and licenses, and the docs
+# workflow. Not the packages' other Markdown: etc/expo-arcgis.api.md is the public API report,
+# which CI checks.
+docs='^(docs/|example/|skills/|\.claude-plugin/|[^/]+\.md$|LICENSE$|packages/[^/]+/(README\.md|CHANGELOG\.md|LICENSE)$|\.github/workflows/docs\.yml$)'
 
 if [[ -z $base || -z $head || $base =~ ^0+$ ]] || ! files=$(git diff --name-only "$base...$head"); then
   echo "library=true"

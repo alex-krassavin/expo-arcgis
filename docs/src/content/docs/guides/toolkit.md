@@ -209,3 +209,8 @@ import { TableTopSceneView } from 'expo-arcgis-toolkit';
 AR needs a device: the iOS simulator has no ARKit, and an Android emulator has no ARCore unless
 Google Play Services for AR is installed. The Android views report why they failed to initialize
 (`onInitializationStatusChange`).
+
+## With an AI agent
+
+The `expo-arcgis-toolkit` skill teaches coding agents these components: where each goes, its props
+and its platforms. Install it with the `expo-arcgis` skill: see [AI agents](/guides/ai-agents/).

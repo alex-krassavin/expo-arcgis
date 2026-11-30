@@ -103,7 +103,7 @@ export default defineConfig({
             {
               label: 'Guides',
               paths: ['guides/**'],
-              description: 'Getting started, concepts, the Toolkit and the platform differences.',
+              description: 'Getting started, concepts, the Toolkit, the platform differences and AI agents.',
             },
             {
               label: 'Samples',
@@ -171,6 +171,7 @@ export default defineConfig({
             { label: 'Concepts', slug: 'guides/concepts' },
             { label: 'Toolkit', slug: 'guides/toolkit' },
             { label: 'Platform differences', slug: 'guides/platform-differences' },
+            { label: 'AI agents', slug: 'guides/ai-agents' },
           ],
         },
         { label: 'Samples', items: sampleGroups },

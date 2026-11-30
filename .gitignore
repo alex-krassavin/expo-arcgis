@@ -74,3 +74,6 @@ packages/*/temp/
 
 # Internal working doc — local only
 handoff.md
+
+# Agent skills copied into the packages by `prepack` (scripts/pack-skill.mjs); the source is skills/
+packages/*/skills/
