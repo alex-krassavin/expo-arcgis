@@ -22,9 +22,32 @@ permissions:
   contents: read
 
 jobs:
+  # Whether the libraries changed (scripts/ci-changes.sh). A change to the documentation only
+  # skips the Kotlin and Swift scans, which build the module: their checks report an empty
+  # success instead, so the required checks on main pass. JavaScript/TypeScript and GitHub
+  # Actions always run: the docs site and the workflows are code too.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      library: ${{ steps.diff.outputs.library }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A pull request: its own changes. A push: what it added. Anything else (a manual or
+      # scheduled run) has no base, which counts as a library change.
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: scripts/ci-changes.sh "$BASE" "$HEAD" | tee -a "$GITHUB_OUTPUT"
+
   analyze:
     name: CodeQL · ${{ matrix.label }}
-    runs-on: ${{ matrix.runner }}
+    needs: changes
+    runs-on: ${{ needs.changes.outputs.library == 'true' && matrix.runner || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -53,33 +76,39 @@ jobs:
             language: swift
             build-mode: manual
             runner: macos-26
+    env:
+      SCAN: ${{ matrix.build-mode == 'none' || needs.changes.outputs.library == 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - if: env.SCAN != 'true'
+        run: echo "::notice::Only the documentation changed, so the module's ${{ matrix.label }} isn't scanned."
 
-      - if: matrix.build-mode == 'manual'
+      - if: env.SCAN == 'true'
+        uses: actions/checkout@v7
+
+      - if: env.SCAN == 'true' && matrix.build-mode == 'manual'
         uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - if: matrix.language == 'java-kotlin'
+      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       # `prepare` compiles plugin/build, which the harness app's prebuild runs.
-      - if: matrix.build-mode == 'manual'
+      - if: env.SCAN == 'true' && matrix.build-mode == 'manual'
         name: Install module
         run: npm ci
 
       # The same caches, under the same keys, as the Android and iOS gates in ci.yml.
-      - if: matrix.language == 'java-kotlin'
+      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
         id: sdk
         name: Expo SDK of this repository
         run: echo "major=$(node -p "require('expo/package.json').version.split('.')[0]")" >> "$GITHUB_OUTPUT"
 
-      - if: matrix.language == 'java-kotlin'
+      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
         name: Cache Gradle + ArcGIS AAR
         uses: actions/cache@v6
         with:
@@ -89,7 +118,7 @@ jobs:
           key: gradle-${{ runner.os }}-sdk${{ steps.sdk.outputs.major }}-${{ hashFiles('packages/*/android/build.gradle') }}
           restore-keys: gradle-${{ runner.os }}-sdk${{ steps.sdk.outputs.major }}-
 
-      - if: matrix.language == 'swift'
+      - if: env.SCAN == 'true' && matrix.language == 'swift'
         name: Cache resolved Swift packages
         uses: actions/cache@v6
         with:
@@ -102,30 +131,32 @@ jobs:
       # step below replays only those (--reuse-app). Under the tracer, xcodebuild rebuilt every
       # dependency, Esri's Toolkit package included (no source of ours), and the job hit its 60
       # minutes.
-      - if: matrix.language == 'swift'
+      - if: env.SCAN == 'true' && matrix.language == 'swift'
         name: Build the app and its dependencies (untraced)
         run: >
           node scripts/native-harness.js --codeql
           --platform ios --dir ${{ runner.temp }}/harness --spm-cache ~/spm-cache
 
-      - uses: github/codeql-action/init@v4
+      - if: env.SCAN == 'true'
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
 
-      - if: matrix.language == 'java-kotlin'
+      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
         name: Build the module's Kotlin
         run: >
           node scripts/native-harness.js --codeql
           --platform android --dir ${{ runner.temp }}/harness
 
-      - if: matrix.language == 'swift'
+      - if: env.SCAN == 'true' && matrix.language == 'swift'
         name: Build the module's Swift
         run: >
           node scripts/native-harness.js --codeql --reuse-app
           --platform ios --dir ${{ runner.temp }}/harness --spm-cache ~/spm-cache
 
-      - uses: github/codeql-action/analyze@v4
+      - if: env.SCAN == 'true'
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
