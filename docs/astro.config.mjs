@@ -98,6 +98,7 @@ export default defineConfig({
             'Install with `npx expo install expo-arcgis` (and `expo-arcgis-toolkit` for the Toolkit), add the packages\' config plugins and run a development build: it does not run in Expo Go.',
             'A `<Map>` model goes inside a `<MapView>` host (`<Scene>` and `<SceneView>` in 3D), with layers and graphics as children; `<MapSettings>` sets the API key.',
             'Components the Toolkit has on one platform only render nothing on the other; the API reference marks them with Platform.',
+            'Both packages have an Agent Skill for coding agents: in Claude Code `/plugin marketplace add alex-krassavin/expo-arcgis`, in other agents `npx skills add alex-krassavin/expo-arcgis` (https://mapforge.dev/guides/ai-agents/).',
           ].join('\n\n'),
           customSets: [
             {
