@@ -49,7 +49,7 @@ export type TableTopSceneViewProps = ArSceneViewProps & {
  * Needs the camera: the expo-arcgis-toolkit config plugin's `ar` option.
  *
  * ```tsx
- * <Scene basemapStyle="arcGISImagery">
+ * <Scene basemap="arcGISImagery">
  *   <TableTopSceneView
  *     anchorPoint={{ latitude: 37.7946, longitude: -122.3995 }}
  *     translationFactor={1000}
