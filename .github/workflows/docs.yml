@@ -2,7 +2,17 @@ name: Docs
 
 # Builds the Astro Starlight site (guides + samples + TypeDoc API references) and deploys it
 # to GitHub Pages. Enable Pages with "Source: GitHub Actions" in the repo settings first.
+# A pull request that changes what the site is built from builds it too, without deploying, so a
+# broken site shows up before the merge.
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'packages/expo-arcgis/src/**'
+      - 'packages/expo-arcgis-toolkit/src/**'
+      - 'example/**'
+      - '.github/workflows/docs.yml'
   push:
     branches: [main]
     paths:
@@ -13,18 +23,19 @@ on:
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
+# Only the deploy job writes to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# One deploy at a time; let an in-progress run finish.
+# One deploy at a time; let an in-progress run finish. A pull request's builds have a group of
+# their own, and a new push cancels the one before.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('docs-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    name: Build the site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -49,20 +60,26 @@ jobs:
         run: npm run build
 
       # The site is the root of the custom domain mapforge.dev, for both packages: the build goes
-      # out as is, with no base path and no redirect.
-      - name: Stage site
+      # out as is, with no base path and no redirect. A pull request stops at the build.
+      - if: github.event_name != 'pull_request'
+        name: Stage site
         run: |
           rm -rf _site && mkdir -p _site
           cp -a docs/dist/. _site/
           printf 'mapforge.dev\n' > _site/CNAME
 
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
