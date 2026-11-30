@@ -98,7 +98,8 @@ jobs:
 
   # The agent skills in skills/, against the Agent Skills spec and against the code: a renamed
   # export, component, prop or docs page fails here, not in what an agent writes from the skill.
-  # scripts/check-skills.mjs lists what it checks. Not a required check.
+  # scripts/check-skills.mjs lists what it checks. It runs for every change, the documentation-only
+  # ones too: they are the skills' and the docs pages' own changes. Not a required check.
   skills:
     name: Agent skills
     runs-on: ubuntu-latest
