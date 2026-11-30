@@ -17,8 +17,32 @@ permissions:
   contents: read
 
 jobs:
+  # Which checks this change needs. A change to the documentation only (scripts/ci-changes.sh
+  # says what counts) skips the library's checks. They still report, as skipped or as an empty
+  # success, so the required checks on main pass; a job skipped whole would leave a matrix's
+  # checks waiting forever under their unexpanded names.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      library: ${{ steps.diff.outputs.library }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A pull request: its own changes. A push: what it added. Anything else (a manual or
+      # scheduled run) has no base, which counts as a library change.
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: scripts/ci-changes.sh "$BASE" "$HEAD" | tee -a "$GITHUB_OUTPUT"
+
   validate:
     name: Typecheck · build · package
+    needs: changes
+    if: needs.changes.outputs.library == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -83,31 +107,41 @@ jobs:
   # version leaves the list only together with the `expo` peer range in package.json.
   android:
     name: Android · Expo SDK ${{ matrix.sdk }}
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         sdk: [56, 57, 58]
+    env:
+      BUILD: ${{ needs.changes.outputs.library }}
     steps:
-      - uses: actions/checkout@v7
+      - if: env.BUILD != 'true'
+        run: echo "::notice::Only the documentation changed, so this check has nothing to build."
+
+      - if: env.BUILD == 'true'
+        uses: actions/checkout@v7
 
       # React Native 0.88 (SDK 58) no longer supports Node 20.
-      - uses: actions/setup-node@v7
+      - if: env.BUILD == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
       # ArcGIS 300.1 ships Kotlin 2.3.20 metadata; the module reads it with
       # -Xskip-metadata-version-check. JDK 17 is what the Expo/AGP toolchain expects.
-      - uses: actions/setup-java@v6
+      - if: env.BUILD == 'true'
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       # The ArcGIS AAR is ~190 MB. One cache per SDK, since each brings its own AGP/Kotlin/Gradle;
       # the key includes the pinned SDK version so it survives every build until the next bump.
-      - name: Cache Gradle + ArcGIS AAR
+      - if: env.BUILD == 'true'
+        name: Cache Gradle + ArcGIS AAR
         uses: actions/cache@v6
         with:
           path: |
@@ -117,10 +151,12 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-sdk${{ matrix.sdk }}-
 
       # Dev dependencies are needed to pack: `npm pack` runs `prepare`, which compiles build/.
-      - name: Install module
+      - if: env.BUILD == 'true'
+        name: Install module
         run: npm ci
 
-      - name: Compile module Kotlin in an Expo SDK ${{ matrix.sdk }} app
+      - if: env.BUILD == 'true'
+        name: Compile module Kotlin in an Expo SDK ${{ matrix.sdk }} app
         run: >
           node scripts/native-harness.js
           --sdk ${{ matrix.sdk }} --platform android --dir ${{ runner.temp }}/harness
@@ -128,17 +164,26 @@ jobs:
   ios:
     name: iOS · Expo SDK ${{ matrix.sdk }}
     # macOS 26 ships Xcode 26.0.1–26.6 (26.6 default). ArcGIS 300.1 requires Xcode 26+ and an
-    # iOS 18 deployment target, both satisfied by the default toolchain.
-    runs-on: macos-26
+    # iOS 18 deployment target, both satisfied by the default toolchain. When only the
+    # documentation changed there's nothing to build, and the empty check runs on Linux.
+    needs: changes
+    runs-on: ${{ needs.changes.outputs.library == 'true' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         sdk: [56, 57, 58]
+    env:
+      BUILD: ${{ needs.changes.outputs.library }}
     steps:
-      - uses: actions/checkout@v7
+      - if: env.BUILD != 'true'
+        run: echo "::notice::Only the documentation changed, so this check has nothing to build."
 
-      - uses: actions/setup-node@v7
+      - if: env.BUILD == 'true'
+        uses: actions/checkout@v7
+
+      - if: env.BUILD == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -147,19 +192,22 @@ jobs:
       # a fixed directory (rather than inside DerivedData, whose path is randomised) so it can be
       # cached across runs and keyed on the pinned SDK version. The package is the same for every
       # Expo SDK, so the cache is shared.
-      - name: Cache resolved Swift packages
+      - if: env.BUILD == 'true'
+        name: Cache resolved Swift packages
         uses: actions/cache@v6
         with:
           path: ~/spm-cache
           key: spm-${{ runner.os }}-${{ hashFiles('packages/*/ios/*.podspec') }}
           restore-keys: spm-${{ runner.os }}-
 
-      - name: Install module
+      - if: env.BUILD == 'true'
+        name: Install module
         run: npm ci
 
       # The ExpoArcgis scheme compiles the module's Swift against ArcGIS + ExpoModulesCore.
       # Simulator only: no signing identity is needed and none is available here.
-      - name: Compile module Swift in an Expo SDK ${{ matrix.sdk }} app
+      - if: env.BUILD == 'true'
+        name: Compile module Swift in an Expo SDK ${{ matrix.sdk }} app
         run: >
           node scripts/native-harness.js
           --sdk ${{ matrix.sdk }} --platform ios --dir ${{ runner.temp }}/harness
@@ -169,24 +217,34 @@ jobs:
   # (each SDK brings its own React types) and bundle the library with its Metro.
   js:
     name: Types + bundle · Expo SDK ${{ matrix.sdk }}
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         sdk: [56, 57, 58]
+    env:
+      BUILD: ${{ needs.changes.outputs.library }}
     steps:
-      - uses: actions/checkout@v7
+      - if: env.BUILD != 'true'
+        run: echo "::notice::Only the documentation changed, so this check has nothing to build."
 
-      - uses: actions/setup-node@v7
+      - if: env.BUILD == 'true'
+        uses: actions/checkout@v7
+
+      - if: env.BUILD == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - name: Install module
+      - if: env.BUILD == 'true'
+        name: Install module
         run: npm ci
 
-      - name: Typecheck + bundle an Expo SDK ${{ matrix.sdk }} app
+      - if: env.BUILD == 'true'
+        name: Typecheck + bundle an Expo SDK ${{ matrix.sdk }} app
         run: >
           node scripts/native-harness.js
           --sdk ${{ matrix.sdk }} --platform js --dir ${{ runner.temp }}/harness
