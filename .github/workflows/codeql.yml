@@ -22,15 +22,15 @@ permissions:
   contents: read
 
 jobs:
-  # Whether the libraries changed (scripts/ci-changes.sh). A change to the documentation only
-  # skips the Kotlin and Swift scans, which build the module: their checks report an empty
-  # success instead, so the required checks on main pass. JavaScript/TypeScript and GitHub
-  # Actions always run: the docs site and the workflows are code too.
+  # Whether the native side changed (scripts/ci-changes.sh): only then the Kotlin and Swift scans,
+  # which build the module, run. JavaScript/TypeScript and GitHub Actions always run: the docs
+  # site and the workflows are code too. Main requires CodeQL result at the end, and code
+  # scanning's own CodeQL check.
   changes:
     name: What changed
     runs-on: ubuntu-latest
     outputs:
-      library: ${{ steps.diff.outputs.library }}
+      native: ${{ steps.diff.outputs.native }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,9 +46,8 @@ jobs:
 
   analyze:
     name: CodeQL · ${{ matrix.label }}
-    needs: changes
-    runs-on: ${{ needs.changes.outputs.library == 'true' && matrix.runner || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write # upload the results to code scanning
@@ -59,11 +58,36 @@ jobs:
           - label: JavaScript/TypeScript
             language: javascript-typescript
             build-mode: none
-            runner: ubuntu-latest
           - label: GitHub Actions
             language: actions
             build-mode: none
-            runner: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  # Kotlin and Swift, when the native side changed.
+  analyze-native:
+    name: CodeQL · ${{ matrix.label }}
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           # Kotlin and Swift are extracted from the compiler runs CodeQL observes, so these two
           # build the module: the SDK gates' harness in --codeql mode, which links this checkout
           # into an app on the repository's own Expo SDK, and fails unless every module source
@@ -76,39 +100,31 @@ jobs:
             language: swift
             build-mode: manual
             runner: macos-26
-    env:
-      SCAN: ${{ matrix.build-mode == 'none' || needs.changes.outputs.library == 'true' }}
     steps:
-      - if: env.SCAN != 'true'
-        run: echo "::notice::Only the documentation changed, so the module's ${{ matrix.label }} isn't scanned."
+      - uses: actions/checkout@v7
 
-      - if: env.SCAN == 'true'
-        uses: actions/checkout@v7
-
-      - if: env.SCAN == 'true' && matrix.build-mode == 'manual'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
+      - if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       # `prepare` compiles plugin/build, which the harness app's prebuild runs.
-      - if: env.SCAN == 'true' && matrix.build-mode == 'manual'
-        name: Install module
+      - name: Install module
         run: npm ci
 
       # The same caches, under the same keys, as the Android and iOS gates in ci.yml.
-      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
+      - if: matrix.language == 'java-kotlin'
         id: sdk
         name: Expo SDK of this repository
         run: echo "major=$(node -p "require('expo/package.json').version.split('.')[0]")" >> "$GITHUB_OUTPUT"
 
-      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
+      - if: matrix.language == 'java-kotlin'
         name: Cache Gradle + ArcGIS AAR
         uses: actions/cache@v6
         with:
@@ -118,7 +134,7 @@ jobs:
           key: gradle-${{ runner.os }}-sdk${{ steps.sdk.outputs.major }}-${{ hashFiles('packages/*/android/build.gradle') }}
           restore-keys: gradle-${{ runner.os }}-sdk${{ steps.sdk.outputs.major }}-
 
-      - if: env.SCAN == 'true' && matrix.language == 'swift'
+      - if: matrix.language == 'swift'
         name: Cache resolved Swift packages
         uses: actions/cache@v6
         with:
@@ -131,32 +147,49 @@ jobs:
       # step below replays only those (--reuse-app). Under the tracer, xcodebuild rebuilt every
       # dependency, Esri's Toolkit package included (no source of ours), and the job hit its 60
       # minutes.
-      - if: env.SCAN == 'true' && matrix.language == 'swift'
+      - if: matrix.language == 'swift'
         name: Build the app and its dependencies (untraced)
         run: >
           node scripts/native-harness.js --codeql
           --platform ios --dir ${{ runner.temp }}/harness --spm-cache ~/spm-cache
 
-      - if: env.SCAN == 'true'
-        uses: github/codeql-action/init@v4
+      - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
 
-      - if: env.SCAN == 'true' && matrix.language == 'java-kotlin'
+      - if: matrix.language == 'java-kotlin'
         name: Build the module's Kotlin
         run: >
           node scripts/native-harness.js --codeql
           --platform android --dir ${{ runner.temp }}/harness
 
-      - if: env.SCAN == 'true' && matrix.language == 'swift'
+      - if: matrix.language == 'swift'
         name: Build the module's Swift
         run: >
           node scripts/native-harness.js --codeql --reuse-app
           --platform ios --dir ${{ runner.temp }}/harness --spm-cache ~/spm-cache
 
-      - if: env.SCAN == 'true'
-        uses: github/codeql-action/analyze@v4
+      - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
+
+  # The one check of this workflow that main requires (with code scanning's own CodeQL check). It
+  # fails when a scan failed or was cancelled; Kotlin and Swift skipped because the native side
+  # didn't change count as passed.
+  result:
+    name: CodeQL result
+    needs: [changes, analyze, analyze-native]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key' <<<"$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::Failed or cancelled: $(echo $failed)"
+            exit 1
+          fi
