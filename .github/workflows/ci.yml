@@ -17,15 +17,20 @@ permissions:
   contents: read
 
 jobs:
-  # Which checks this change needs. A change to the documentation only (scripts/ci-changes.sh
-  # says what counts) skips the library's checks. They still report, as skipped or as an empty
-  # success, so the required checks on main pass; a job skipped whole would leave a matrix's
-  # checks waiting forever under their unexpanded names.
+  # Which checks this change needs (scripts/ci-changes.sh says what counts):
+  # - documentation only: none of the library's jobs;
+  # - the libraries, not their native side (JS source, package.json, lockfile, scripts): the
+  #   typecheck, the package checks and the JS typecheck + bundle on each SDK, all on Linux;
+  # - the native side (Kotlin, Swift, the config plugin, the harness, the native jobs): also the
+  #   Android and iOS builds.
+  # Skipped jobs are skipped whole. Main requires one check of this workflow, CI result, at the
+  # end: it passes when no job failed, skipped ones included.
   changes:
     name: What changed
     runs-on: ubuntu-latest
     outputs:
       library: ${{ steps.diff.outputs.library }}
+      native: ${{ steps.diff.outputs.native }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,7 +104,7 @@ jobs:
   # The agent skills in skills/, against the Agent Skills spec and against the code: a renamed
   # export, component, prop or docs page fails here, not in what an agent writes from the skill.
   # scripts/check-skills.mjs lists what it checks. It runs for every change, the documentation-only
-  # ones too: they are the skills' and the docs pages' own changes. A required check on main.
+  # ones too: they are the skills' and the docs pages' own changes. CI result requires it.
   skills:
     name: Agent skills
     runs-on: ubuntu-latest
@@ -136,40 +141,32 @@ jobs:
   android:
     name: Android · Expo SDK ${{ matrix.sdk }}
     needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         sdk: [56, 57, 58]
-    env:
-      BUILD: ${{ needs.changes.outputs.library }}
     steps:
-      - if: env.BUILD != 'true'
-        run: echo "::notice::Only the documentation changed, so this check has nothing to build."
-
-      - if: env.BUILD == 'true'
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       # React Native 0.88 (SDK 58) no longer supports Node 20.
-      - if: env.BUILD == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
       # ArcGIS 300.1 ships Kotlin 2.3.20 metadata; the module reads it with
       # -Xskip-metadata-version-check. JDK 17 is what the Expo/AGP toolchain expects.
-      - if: env.BUILD == 'true'
-        uses: actions/setup-java@v6
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       # The ArcGIS AAR is ~190 MB. One cache per SDK, since each brings its own AGP/Kotlin/Gradle;
       # the key includes the pinned SDK version so it survives every build until the next bump.
-      - if: env.BUILD == 'true'
-        name: Cache Gradle + ArcGIS AAR
+      - name: Cache Gradle + ArcGIS AAR
         uses: actions/cache@v6
         with:
           path: |
@@ -179,12 +176,10 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-sdk${{ matrix.sdk }}-
 
       # Dev dependencies are needed to pack: `npm pack` runs `prepare`, which compiles build/.
-      - if: env.BUILD == 'true'
-        name: Install module
+      - name: Install module
         run: npm ci
 
-      - if: env.BUILD == 'true'
-        name: Compile module Kotlin in an Expo SDK ${{ matrix.sdk }} app
+      - name: Compile module Kotlin in an Expo SDK ${{ matrix.sdk }} app
         run: >
           node scripts/native-harness.js
           --sdk ${{ matrix.sdk }} --platform android --dir ${{ runner.temp }}/harness
@@ -192,26 +187,19 @@ jobs:
   ios:
     name: iOS · Expo SDK ${{ matrix.sdk }}
     # macOS 26 ships Xcode 26.0.1–26.6 (26.6 default). ArcGIS 300.1 requires Xcode 26+ and an
-    # iOS 18 deployment target, both satisfied by the default toolchain. When only the
-    # documentation changed there's nothing to build, and the empty check runs on Linux.
+    # iOS 18 deployment target, both satisfied by the default toolchain.
     needs: changes
-    runs-on: ${{ needs.changes.outputs.library == 'true' && 'macos-26' || 'ubuntu-latest' }}
+    if: needs.changes.outputs.native == 'true'
+    runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         sdk: [56, 57, 58]
-    env:
-      BUILD: ${{ needs.changes.outputs.library }}
     steps:
-      - if: env.BUILD != 'true'
-        run: echo "::notice::Only the documentation changed, so this check has nothing to build."
+      - uses: actions/checkout@v7
 
-      - if: env.BUILD == 'true'
-        uses: actions/checkout@v7
-
-      - if: env.BUILD == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -220,22 +208,19 @@ jobs:
       # a fixed directory (rather than inside DerivedData, whose path is randomised) so it can be
       # cached across runs and keyed on the pinned SDK version. The package is the same for every
       # Expo SDK, so the cache is shared.
-      - if: env.BUILD == 'true'
-        name: Cache resolved Swift packages
+      - name: Cache resolved Swift packages
         uses: actions/cache@v6
         with:
           path: ~/spm-cache
           key: spm-${{ runner.os }}-${{ hashFiles('packages/*/ios/*.podspec') }}
           restore-keys: spm-${{ runner.os }}-
 
-      - if: env.BUILD == 'true'
-        name: Install module
+      - name: Install module
         run: npm ci
 
       # The ExpoArcgis scheme compiles the module's Swift against ArcGIS + ExpoModulesCore.
       # Simulator only: no signing identity is needed and none is available here.
-      - if: env.BUILD == 'true'
-        name: Compile module Swift in an Expo SDK ${{ matrix.sdk }} app
+      - name: Compile module Swift in an Expo SDK ${{ matrix.sdk }} app
         run: >
           node scripts/native-harness.js
           --sdk ${{ matrix.sdk }} --platform ios --dir ${{ runner.temp }}/harness
@@ -246,33 +231,45 @@ jobs:
   js:
     name: Types + bundle · Expo SDK ${{ matrix.sdk }}
     needs: changes
+    if: needs.changes.outputs.library == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         sdk: [56, 57, 58]
-    env:
-      BUILD: ${{ needs.changes.outputs.library }}
     steps:
-      - if: env.BUILD != 'true'
-        run: echo "::notice::Only the documentation changed, so this check has nothing to build."
+      - uses: actions/checkout@v7
 
-      - if: env.BUILD == 'true'
-        uses: actions/checkout@v7
-
-      - if: env.BUILD == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - if: env.BUILD == 'true'
-        name: Install module
+      - name: Install module
         run: npm ci
 
-      - if: env.BUILD == 'true'
-        name: Typecheck + bundle an Expo SDK ${{ matrix.sdk }} app
+      - name: Typecheck + bundle an Expo SDK ${{ matrix.sdk }} app
         run: >
           node scripts/native-harness.js
           --sdk ${{ matrix.sdk }} --platform js --dir ${{ runner.temp }}/harness
+
+  # The one check of this workflow that main requires. It fails when any job failed or was
+  # cancelled; a job skipped because only the documentation changed counts as passed. One check
+  # instead of a list of them: a matrix job skipped whole reports under its unexpanded name, so
+  # its own checks could never be required.
+  result:
+    name: CI result
+    needs: [changes, validate, skills, android, ios, js]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key' <<<"$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::Failed or cancelled: $(echo $failed)"
+            exit 1
+          fi
