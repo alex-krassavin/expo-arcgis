@@ -79,7 +79,7 @@ export type WorldScaleSceneViewProps = ArSceneViewProps & {
  * Needs the camera and the device's location: the expo-arcgis-toolkit config plugin's `ar` option.
  *
  * ```tsx
- * <Scene basemapStyle="arcGISImagery">
+ * <Scene basemap="arcGISImagery">
  *   <WorldScaleSceneView clippingDistance={400}>
  *     <GraphicsOverlay>…</GraphicsOverlay>
  *   </WorldScaleSceneView>
