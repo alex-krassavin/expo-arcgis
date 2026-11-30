@@ -96,6 +96,33 @@ jobs:
             exit 1
           }
 
+  # The agent skills in skills/, against the Agent Skills spec and against the code: a renamed
+  # export, component, prop or docs page fails here, not in what an agent writes from the skill.
+  # scripts/check-skills.mjs lists what it checks. Not a required check.
+  skills:
+    name: Agent skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # The toolkit's types and its prepack build compile against the core's build/.
+      - name: Install (builds the core)
+        run: npm ci
+
+      # --pack: `npm pack --dry-run` in each package, so the tarball is proven to ship its skill.
+      - name: Check the skills (spec, links, API names, tarballs)
+        run: npm run check:skills -- --pack
+
+      # Claude Code's own validator for .claude-plugin/marketplace.json. Pinned; bump it on purpose.
+      - name: Validate the Claude Code marketplace
+        run: npx --yes @anthropic-ai/claude-code@2.1.325 plugin validate .
+
   # The SDK gates. Each job packs the module, installs the tarball into a fresh
   # `blank-typescript@sdk-N` app and builds it there (scripts/native-harness.js) —
   # so the published file list, the config plugin and the native sources all meet that SDK's own
