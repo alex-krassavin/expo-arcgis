@@ -34,16 +34,20 @@ it. Place it once near the root (or set the key imperatively with `ExpoArcgis.se
 
 ## Layers and graphics are children
 
-Operational layers, graphics overlays and 3D analyses are declared as children of the model or the
-view — add or remove them by rendering them conditionally.
+Operational layers belong to the model: declare them as children of `<Map>` / `<Scene>`. Overlays
+and editors belong to the view, as in the SDK: `<GraphicsOverlay>`, `<ImageOverlay>`,
+`<AnalysisOverlay>` (which holds the 3D analyses), `<GeometryEditor>` and `<Callout>` go between
+`<MapView>` and `</MapView>` (or `<SceneView>` and `</SceneView>`). Add or remove any of them by
+rendering them conditionally.
 
 ```tsx
 <Map basemap="arcGISNavigation">
   <FeatureLayer url={FEATURE_SERVICE} renderer={renderer} />
-  <GraphicsOverlay>
-    <Graphic geometry={point} symbol={{ type: 'simple-marker', color: '#ffa500', size: 10 }} />
-  </GraphicsOverlay>
-  <MapView style={{ flex: 1 }} />
+  <MapView style={{ flex: 1 }}>
+    <GraphicsOverlay>
+      <Graphic geometry={point} symbol={{ type: 'simple-marker', color: '#ffa500', size: 10 }} />
+    </GraphicsOverlay>
+  </MapView>
 </Map>
 ```
 

@@ -120,9 +120,10 @@ export function Screen() {
 3D works the same way with `<Scene>` + `<SceneView>`. Imperative namespaces don't need a view:
 
 ```ts
-import { geometryEngine, geocoder } from 'expo-arcgis';
+import { geometryEngine, geocoder, type Geometry } from 'expo-arcgis';
 
-const buffered = geometryEngine.buffer(point, 500, 'meters');
+const point: Geometry = { type: 'point', x: -118.805, y: 34.027 };
+const buffered = geometryEngine.geodesicBuffer(point, 500, 'meters');
 const [hit] = await geocoder.geocode('Los Angeles');
 ```
 
