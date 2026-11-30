@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The package ships its agent skill for coding agents, in `skills/expo-arcgis/` (`SKILL.md` and
+  `references/`), for the installed version. See
+  [AI agents](https://mapforge.dev/guides/ai-agents/) to install it in Claude Code, Codex, Cursor
+  and other agents.
+
 ## 0.8.1 — 2026-11-06
 
 ### Fixed

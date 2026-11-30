@@ -1,0 +1,29 @@
+{
+  "name": "expo-arcgis",
+  "owner": {
+    "name": "Alexandr Krassavin",
+    "url": "https://github.com/alex-krassavin"
+  },
+  "description": "Agent Skills for expo-arcgis and expo-arcgis-toolkit: the native ArcGIS Maps SDK and its Toolkit for React Native and Expo.",
+  "plugins": [
+    {
+      "name": "expo-arcgis",
+      "source": "./skills/expo-arcgis",
+      "description": "Build maps and scenes with expo-arcgis, the native ArcGIS Maps SDK for React Native and Expo: setup, layers, graphics, editing, query, geocoding, routing, offline and authentication.",
+      "homepage": "https://mapforge.dev/guides/ai-agents/",
+      "repository": "https://github.com/alex-krassavin/expo-arcgis",
+      "license": "MIT",
+      "keywords": ["expo", "react-native", "arcgis", "esri", "maps", "gis"]
+    },
+    {
+      "name": "expo-arcgis-toolkit",
+      "source": "./skills/expo-arcgis-toolkit",
+      "description": "Add the ArcGIS Maps SDK Toolkit's components with expo-arcgis-toolkit: compass, scalebar, search, popups, feature forms, offline map areas, sign-in and augmented reality. Installs the expo-arcgis plugin too.",
+      "homepage": "https://mapforge.dev/guides/ai-agents/",
+      "repository": "https://github.com/alex-krassavin/expo-arcgis",
+      "license": "MIT",
+      "keywords": ["expo", "react-native", "arcgis", "esri", "maps", "toolkit"],
+      "dependencies": ["expo-arcgis"]
+    }
+  ]
+}
