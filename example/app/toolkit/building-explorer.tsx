@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { LocalSceneView, Scene, type LocalSceneViewHandle } from 'expo-arcgis';
 import { BuildingExplorer, type BuildingExplorerSelection } from 'expo-arcgis-toolkit';
 
@@ -9,14 +9,16 @@ const LOCAL_WEB_SCENE_ID = 'b7c387d599a84a50aafaece5ca139d44';
 /**
  * The ArcGIS Toolkit's building explorer below a local scene, bound to the `<LocalSceneView>`
  * through its ref: pick a level to see it with the ones above hidden, browse phases and
- * categories. iOS only; on Android it renders nothing.
+ * categories. The Kotlin Toolkit has it since ArcGIS 300.2, without reporting the selection.
  */
 export default function BuildingExplorerSample() {
   const view = useRef<LocalSceneViewHandle>(null);
   const [selection, setSelection] = useState<BuildingExplorerSelection | null>(null);
   const label = selection
     ? [selection.layer, selection.level && `level ${selection.level}`].filter(Boolean).join(' · ')
-    : 'Pick a level';
+    : Platform.OS === 'ios'
+      ? 'Pick a level'
+      : 'Explore the building below';
   return (
     <View style={{ flex: 1 }}>
       <Scene portalItem={{ itemId: LOCAL_WEB_SCENE_ID }}>

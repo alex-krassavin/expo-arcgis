@@ -41,7 +41,7 @@ android {
   }
 }
 
-// The toolkit (like ArcGIS Maps SDK 300.1 itself) is built with Kotlin 2.3. Read its newer metadata
+// The toolkit (like ArcGIS Maps SDK 300.2 itself) is built with Kotlin 2.4. Read its newer metadata
 // with the app's older compiler — the same flag as the core's.
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
   compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check")
@@ -52,12 +52,15 @@ dependencies {
   implementation project(':expo-arcgis')
 
   // Versions come from the toolkit's bill of materials, released in step with the SDK.
-  implementation platform('com.esri:arcgis-maps-kotlin-toolkit-bom:300.1.0')
+  implementation platform('com.esri:arcgis-maps-kotlin-toolkit-bom:300.2.0')
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-compass'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-scalebar'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-basemapgallery'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-indoors'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-legend'
+  // ArcGIS 300.2 brought these two to the Kotlin Toolkit.
+  implementation 'com.esri:arcgis-maps-kotlin-toolkit-bookmarks'
+  implementation 'com.esri:arcgis-maps-kotlin-toolkit-buildingexplorer'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-utilitynetworks'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-popup'
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-featureforms'

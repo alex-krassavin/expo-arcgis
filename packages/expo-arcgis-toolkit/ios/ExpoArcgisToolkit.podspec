@@ -15,14 +15,14 @@ Pod::Spec.new do |s|
   # The core: its views and shared objects. It also brings the ArcGIS Maps SDK itself.
   s.dependency 'ExpoArcgis'
 
-  # ArcGIS Maps SDK for Swift Toolkit (300.1.0) — one Swift package, `ArcGISToolkit`. It depends on
-  # the SDK package the core already adds (`from: "300.1.0"`), and SwiftPM resolves the two into one.
+  # ArcGIS Maps SDK for Swift Toolkit (300.2.0) — one Swift package, `ArcGISToolkit`. It depends on
+  # the SDK package the core already adds (`from: "300.2.0"`), and SwiftPM resolves the two into one.
   # Package: https://github.com/Esri/arcgis-maps-sdk-swift-toolkit
   spm_dependency(s,
     url: 'https://github.com/Esri/arcgis-maps-sdk-swift-toolkit',
     requirement: {
       kind: 'exactVersion',
-      version: '300.1.0',
+      version: '300.2.0',
     },
     products: ['ArcGISToolkit']
   )

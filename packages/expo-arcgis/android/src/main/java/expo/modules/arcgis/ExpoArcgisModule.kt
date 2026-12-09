@@ -168,6 +168,7 @@ class ExpoArcgisModule : Module() {
       Function("applyProps") { ref: VectorTiledLayerRef, changed: Map<String, Any?> ->
         ref.applyProps(changed)
       }
+      AsyncFunction("getStyleLayers") Coroutine { ref: VectorTiledLayerRef -> ref.getStyleLayers() }
     }
 
     Class(IntegratedMeshLayerRef::class) {
@@ -443,6 +444,11 @@ private fun ModuleDefinitionBuilder.mapViewDefinition() = View(ExpoArcgisMapView
     view.setGraphicsOverlays(refs)
   }
 
+  // Android only (geoview-compose, ArcGIS 300.2): whether map text follows the system font scale.
+  Prop("useSystemTextScale") { view: ExpoArcgisMapView, value: Boolean? ->
+    view.setUseSystemTextScale(value ?: true)
+  }
+
   Prop("imageOverlays") { view: ExpoArcgisMapView, refs: List<ImageOverlayRef> ->
     view.setImageOverlays(refs)
   }
@@ -542,6 +548,11 @@ private fun ModuleDefinitionBuilder.sceneViewDefinition() = View(ExpoArcgisScene
     view.setGraphicsOverlays(refs)
   }
 
+  // Android only (geoview-compose, ArcGIS 300.2): whether map text follows the system font scale.
+  Prop("useSystemTextScale") { view: ExpoArcgisSceneView, value: Boolean? ->
+    view.setUseSystemTextScale(value ?: true)
+  }
+
   Prop("analysisOverlays") { view: ExpoArcgisSceneView, refs: List<AnalysisOverlayRef> ->
     view.setAnalysisOverlays(refs)
   }
@@ -625,6 +636,15 @@ private fun ModuleDefinitionBuilder.localSceneViewDefinition() = View(ExpoArcgis
 
   Prop("camera") { view: ExpoArcgisLocalSceneView, camera: Map<String, Any?>? ->
     view.setCamera(camera)
+  }
+
+  // ArcGIS 300.2: a local scene view draws graphics overlays (point graphics, dynamic mode).
+  Prop("graphicsOverlays") { view: ExpoArcgisLocalSceneView, refs: List<GraphicsOverlayRef> ->
+    view.setGraphicsOverlays(refs)
+  }
+
+  Prop("useSystemTextScale") { view: ExpoArcgisLocalSceneView, value: Boolean? ->
+    view.setUseSystemTextScale(value ?: true)
   }
 
   Prop("accessories") { view: ExpoArcgisLocalSceneView, refs: List<SharedObject> ->

@@ -13,16 +13,15 @@ export type ArcGISPluginProps = {
   androidMavenUrl?: string;
 
   /**
-   * Minimum Android SDK level. ArcGIS Maps SDK 300.1 requires >= 28, but API 28 is
-   * deprecated by Esri — 300.1 is the last release supporting it, and the next release
-   * raises the floor to API 29.
+   * Minimum Android SDK level. ArcGIS Maps SDK 300.2 requires >= 29 (it dropped Android 9,
+   * API 28). The plugin never lowers the app's own value.
    */
   androidMinSdkVersion?: number;
 
-  /** Android compileSdk level. ArcGIS Maps SDK 300.1 requires >= 37. */
+  /** Android compileSdk level. ArcGIS Maps SDK 300.2 requires >= 37. */
   androidCompileSdkVersion?: number;
 
-  /** Minimum iOS deployment target. ArcGIS Maps SDK 300.1 requires >= 18.0. */
+  /** Minimum iOS deployment target. ArcGIS Maps SDK 300.2 requires >= 18.0. */
   iosDeploymentTarget?: string;
 
   /**

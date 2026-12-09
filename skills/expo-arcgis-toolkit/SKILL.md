@@ -72,10 +72,10 @@ Details, defaults and examples: [references/config-plugin.md](references/config-
 | `LocationButton` | accessory, map view | ✓ | — | [accessories](references/accessories.md) |
 | `FloorFilter` | accessory, map or scene view with floor-aware data | ✓ | ✓ | [accessories](references/accessories.md) |
 | `BasemapGallery` | panel for a `<Map>` | ✓ | ✓ | [panels](references/panels.md) |
-| `Bookmarks` | panel for a view | ✓ | — | [panels](references/panels.md) |
+| `Bookmarks` | panel for a view | ✓ | ✓ | [panels](references/panels.md) |
 | `Legend` | panel for a view | — | ✓ | [panels](references/panels.md) |
 | `Search` | panel for a view | ✓ | — | [panels](references/panels.md) |
-| `BuildingExplorer` | panel for a `<LocalSceneView>` | ✓ | — | [panels](references/panels.md) |
+| `BuildingExplorer` | panel for a `<LocalSceneView>` | ✓ | ✓ | [panels](references/panels.md) |
 | `UtilityNetworkTrace` | panel for a map view with utility networks | ✓ | ✓ | [panels](references/panels.md) |
 | `FloatingPanel` | your React content in a panel over a view | ✓ | — | [panels](references/panels.md) |
 | `PopupView` | panel: a popup from `identifyPopups` | ✓ | ✓ | [popups and forms](references/popups-and-forms.md) |
@@ -148,9 +148,8 @@ export default function MapScreen() {
   platform can have instead. Don't present the Toolkit component as working there.
   - `Search` on Android: a search field of the app's own on expo-arcgis's `geocoder`
     (`geocoder.suggest`, `geocoder.geocode`; the `expo-arcgis` skill covers it).
-  - `Legend` on iOS, and `Bookmarks`, `OverviewMap`, `LocationButton`, `BuildingExplorer`,
-    `FloatingPanel` on Android: the app's own UI, or nothing there. Neither package has another
-    component for them.
+  - `Legend` on iOS, and `OverviewMap`, `LocationButton`, `FloatingPanel` on Android: the app's
+    own UI, or nothing there. Neither package has another component for them.
 - A setting that one platform lacks does nothing on the other. Settings that differ keep each
   platform's own name. To configure both platforms, pass both (on `WorldScaleSceneView`,
   `trackingMode` for iOS and `worldScaleTrackingMode` for Android).

@@ -12,11 +12,11 @@ import { ArcGISPluginProps } from './types';
 /** Esri public Maven repository that serves the ArcGIS Maps SDK for Kotlin. */
 const DEFAULT_ESRI_MAVEN_URL = 'https://esri.jfrog.io/artifactory/arcgis';
 
-// ArcGIS Maps SDK for Kotlin 300.1 minimum build requirements. API 28 is deprecated by Esri
-// (300.1 is the last release to support it); the next SDK release moves the floor to API 29.
-const REQUIRED_MIN_SDK = 28;
+// ArcGIS Maps SDK for Kotlin 300.2 minimum build requirements. 300.2 dropped Android 9 (API 28):
+// its AAR declares minSdkVersion 29, and a lower app minSdk fails the manifest merge.
+const REQUIRED_MIN_SDK = 29;
 
-// Expo default compile SDK is 36, but ArcGIS Maps SDK for Kotlin 300.1 requires 37:
+// Expo default compile SDK is 36, but ArcGIS Maps SDK for Kotlin (300.1 and 300.2) requires 37:
 // https://github.com/Esri/arcgis-maps-sdk-kotlin-toolkit/pull/1135
 const REQUIRED_COMPILE_SDK = 37;
 
@@ -161,10 +161,10 @@ const withArcGISApiKeyResource: ConfigPlugin<string> = (config, apiKey) =>
 const SKIP_METADATA_FLAG = '-Xskip-metadata-version-check';
 
 /**
- * ArcGIS Maps SDK 300.1 is built with Kotlin 2.3.20; its kotlin-stdlib/reflect 2.3.20 resolve across
- * the whole app, but Expo SDK 56 and 57 compile with Kotlin 2.1.20, which can't read metadata two
- * versions ahead. Let every module read it so the app (expo, expo-modules-core, this module)
- * compiles. (SDK 58's Kotlin 2.2 reads it on its own; the flag is harmless there.)
+ * ArcGIS Maps SDK 300.2 is built with Kotlin 2.4.10; its kotlin-stdlib 2.4.10 resolves across the
+ * whole app, but Expo SDK 56 and 57 compile with Kotlin 2.1.20 and SDK 58 with 2.2, and a compiler
+ * reads metadata at most one version ahead. Let every module read it so the app (expo,
+ * expo-modules-core, this module) compiles.
  *
  * Set through `compilerOptions`, not the deprecated `kotlinOptions` DSL. Projects prebuilt with an
  * older version keep their `kotlinOptions` block (it carries the same flag, so this stays a no-op)
@@ -180,8 +180,8 @@ const withArcGISKotlinMetadataFix: ConfigPlugin = (config) =>
     if (!cfg.modResults.contents.includes(SKIP_METADATA_FLAG)) {
       cfg.modResults.contents += `
 
-// expo-arcgis: ArcGIS Maps SDK 300.1 ships Kotlin 2.3.20 metadata, newer than the Kotlin 2.1 compiler
-// of Expo SDK 56/57.
+// expo-arcgis: ArcGIS Maps SDK 300.2 ships Kotlin 2.4 metadata, newer than the Kotlin compiler of
+// Expo SDK 56–58.
 allprojects {
   tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
     compilerOptions.freeCompilerArgs.add("${SKIP_METADATA_FLAG}")

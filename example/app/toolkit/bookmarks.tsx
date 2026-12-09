@@ -26,7 +26,11 @@ export default function BookmarksSample() {
           {overlay ? (
             <Bookmarks
               style={styles.overlay}
-              onSelectionChange={(bookmark) => setPicked(bookmark.name)}
+              onSelectionChange={(bookmark) => {
+                setPicked(bookmark.name);
+                // Android's list isn't presented, so it never asks to close: close it on a pick.
+                setOverlay(false);
+              }}
               onIsPresentedChange={setOverlay}
             />
           ) : (

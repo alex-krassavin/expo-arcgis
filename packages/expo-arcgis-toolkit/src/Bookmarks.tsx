@@ -5,9 +5,8 @@ import {
   type Viewpoint,
 } from 'expo-arcgis';
 import type { RefObject } from 'react';
-import { Platform, type NativeSyntheticEvent, type ViewProps } from 'react-native';
+import type { NativeSyntheticEvent, ViewProps } from 'react-native';
 
-import { availableOn } from './availableOn';
 import { registryId } from './registryId';
 
 /** A bookmark: a name and the viewpoint it goes to. */
@@ -26,7 +25,10 @@ export type BookmarksProps = ViewProps & {
   geoView?: RefObject<GeoViewHandle | null>;
   /** Called with the bookmark picked. */
   onSelectionChange?: (bookmark: Bookmark) => void;
-  /** Called with `false` when the bookmarks ask to be hidden: after a pick, or on Done. */
+  /**
+   * Called with `false` when the bookmarks ask to be hidden: after a pick, or on Done.
+   * @platform ios — the Kotlin Toolkit's list isn't presented and has no Done.
+   */
   onIsPresentedChange?: (isPresented: boolean) => void;
 };
 
@@ -37,32 +39,22 @@ type NativeBookmarksProps = Omit<BookmarksProps, 'geoView' | 'onSelectionChange'
   onIsPresentedChange?: (event: NativeSyntheticEvent<{ isPresented: boolean }>) => void;
 };
 
-// The Kotlin Toolkit has no bookmarks: the native view exists on iOS only.
-const NativeBookmarks =
-  Platform.OS === 'ios'
-    ? requireNativeView<NativeBookmarksProps>('ExpoArcgisToolkit', 'BookmarksView')
-    : null;
+const NativeBookmarks = requireNativeView<NativeBookmarksProps>('ExpoArcgisToolkit', 'BookmarksView');
 
 /**
  * The ArcGIS Toolkit's bookmarks: the bookmarks of a view's map or scene (a web map's, say), or the
  * ones given. Picking one moves the view to it. A panel: place it inside the `<MapView>` /
- * `<SceneView>` and lay it out over the map, or anywhere else with the view's ref as `geoView`.
+ * `<SceneView>` / `<LocalSceneView>` and lay it out over the map, or anywhere else with the view's
+ * ref as `geoView`. On Android it is the Kotlin Toolkit's bookmarks list, new in ArcGIS 300.2.
  *
  * ```tsx
  * <MapView style={{ flex: 1 }}>
  *   <Bookmarks style={{ position: 'absolute', top: 16, right: 16, width: 280, height: 320 }} />
  * </MapView>
  * ```
- *
- * @platform ios — the Kotlin Toolkit has no bookmarks; on Android it renders nothing.
  */
-export function Bookmarks(props: BookmarksProps) {
-  return availableOn('ios', '<Bookmarks>') ? <BookmarksView {...props} /> : null;
-}
-
-function BookmarksView({ geoView, onSelectionChange, onIsPresentedChange, ...props }: BookmarksProps) {
+export function Bookmarks({ geoView, onSelectionChange, onIsPresentedChange, ...props }: BookmarksProps) {
   const ref = useGeoViewRef(geoView);
-  if (!NativeBookmarks) return null;
   return (
     <NativeBookmarks
       {...props}

@@ -74,6 +74,7 @@ class ExpoArcgisSceneView(context: Context, appContext: AppContext) : ComposeHos
   private var scene by mutableStateOf<ArcGISScene?>(null)
   private var shownGraphicsOverlays by mutableStateOf<List<GraphicsOverlay>>(emptyList())
   private var shownAnalysisOverlays by mutableStateOf<List<AnalysisOverlay>>(emptyList())
+  private var textFollowsSystemScale by mutableStateOf(true)
   private var cameraController by mutableStateOf<CameraController>(GlobeCameraController())
   private var grid by mutableStateOf<Grid?>(null)
   private var sunLighting by mutableStateOf<LightingMode>(LightingMode.NoLight)
@@ -127,6 +128,7 @@ class ExpoArcgisSceneView(context: Context, appContext: AppContext) : ComposeHos
       cameraController = cameraController,
       analysisOverlays = parameters.analysisOverlays,
       atmosphereEffect = atmosphereEffect,
+      useSystemTextScale = textFollowsSystemScale,
       timeExtent = parameters.timeExtent,
       sunTime = parameters.sunTime,
       sunLighting = parameters.sunLighting,
@@ -216,6 +218,11 @@ class ExpoArcgisSceneView(context: Context, appContext: AppContext) : ComposeHos
   /** Receives the graphics overlays declared as `<GraphicsOverlay>` children of the `<SceneView>`. */
   fun setGraphicsOverlays(refs: List<GraphicsOverlayRef>) {
     shownGraphicsOverlays = refs.map { it.overlay }
+  }
+
+  /** Android only: whether supported text the view draws follows the system font scale (ArcGIS 300.2). */
+  fun setUseSystemTextScale(value: Boolean) {
+    textFollowsSystemScale = value
   }
 
   /** Receives the analysis overlays declared as `<AnalysisOverlay>` children of the `<SceneView>`. */

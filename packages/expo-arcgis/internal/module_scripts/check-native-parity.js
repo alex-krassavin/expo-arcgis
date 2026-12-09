@@ -27,6 +27,9 @@ const THROWING_CONSTRUCTOR =
 // The Kotlin Toolkit's callout has leader, color and shape settings; the Swift SDK's callout has
 // none (it places its leader itself, in the system look).
 const KOTLIN_CALLOUT = 'Kotlin-only callout styling (LeaderPosition, CalloutColors, CalloutShapes)';
+// ArcGIS 300.2 gave the Kotlin Toolkit's geo view composables a font-scale switch; a SwiftUI view
+// follows Dynamic Type on its own and has no such parameter.
+const KOTLIN_TEXT_SCALE = 'Kotlin-only useSystemTextScale (geoview-compose, ArcGIS 300.2)';
 
 const EXPECTED = {
   ios: {
@@ -44,6 +47,10 @@ const EXPECTED = {
     'ExpoArcgisExtras/RouteTrackerRef: Constructor': THROWING_CONSTRUCTOR,
     'ExpoArcgisExtras/ServiceGeodatabaseRef: Constructor': THROWING_CONSTRUCTOR,
     'ExpoArcgisGeometry/JobRef: Constructor': THROWING_CONSTRUCTOR,
+    'ExpoArcgisGeometry/OrientedImageRef: Constructor': THROWING_CONSTRUCTOR,
+    'ExpoArcgis/ExpoArcgisMapView: Prop useSystemTextScale': KOTLIN_TEXT_SCALE,
+    'ExpoArcgis/ExpoArcgisSceneView: Prop useSystemTextScale': KOTLIN_TEXT_SCALE,
+    'ExpoArcgis/ExpoArcgisLocalSceneView: Prop useSystemTextScale': KOTLIN_TEXT_SCALE,
   },
 };
 

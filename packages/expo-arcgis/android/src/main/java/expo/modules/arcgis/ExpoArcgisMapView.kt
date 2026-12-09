@@ -109,6 +109,7 @@ class ExpoArcgisMapView(context: Context, appContext: AppContext) : ComposeHostV
   private var map by mutableStateOf<ArcGISMap?>(null)
   private var shownGraphicsOverlays by mutableStateOf<List<GraphicsOverlay>>(emptyList())
   private var shownImageOverlays by mutableStateOf<List<ImageOverlay>>(emptyList())
+  private var textFollowsSystemScale by mutableStateOf(true)
   private var geometryEditor by mutableStateOf<GeometryEditor?>(null)
   private var grid by mutableStateOf<Grid?>(null)
   private var insets by mutableStateOf(PaddingValues(0.dp))
@@ -152,6 +153,7 @@ class ExpoArcgisMapView(context: Context, appContext: AppContext) : ComposeHostV
       viewpointPersistence = ViewpointPersistence.None,
       graphicsOverlays = shownGraphicsOverlays,
       imageOverlays = shownImageOverlays,
+      useSystemTextScale = textFollowsSystemScale,
       locationDisplay = locationDisplay,
       geometryEditor = geometryEditor,
       mapViewProxy = proxy,
@@ -237,6 +239,11 @@ class ExpoArcgisMapView(context: Context, appContext: AppContext) : ComposeHostV
   /** Receives the graphics overlays declared as `<GraphicsOverlay>` children of the `<MapView>`. */
   fun setGraphicsOverlays(refs: List<GraphicsOverlayRef>) {
     shownGraphicsOverlays = refs.map { it.overlay }
+  }
+
+  /** Android only: whether supported text the view draws follows the system font scale (ArcGIS 300.2). */
+  fun setUseSystemTextScale(value: Boolean) {
+    textFollowsSystemScale = value
   }
 
   fun setImageOverlays(refs: List<ImageOverlayRef>) {

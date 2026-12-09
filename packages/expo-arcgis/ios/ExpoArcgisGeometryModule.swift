@@ -139,7 +139,44 @@ public class ExpoArcgisGeometryModule: Module {
         return ref
       }
       Function("applyProps") { (ref: OrientedImageryLayerRef, changed: [String: Any]) in ref.applyProps(changed) }
+      // ArcGIS 300.2: image search, sequences and footprints.
+      AsyncFunction("searchImages") { (ref: OrientedImageryLayerRef, location: [String: Any], parameters: [String: Any]?) in
+        try await ref.imagery.searchImages(location, parameters)
+      }
+      AsyncFunction("getImageForFeature") { (ref: OrientedImageryLayerRef, feature: FeatureRef) in
+        try await ref.imagery.getImageForFeature(feature)
+      }
+      AsyncFunction("getAdjacentImage") { (ref: OrientedImageryLayerRef, image: OrientedImageRef, step: String) in
+        try await ref.imagery.getAdjacentImage(image, step)
+      }
+      AsyncFunction("supportsSequentialNavigation") { (ref: OrientedImageryLayerRef) in
+        try await ref.imagery.supportsSequentialNavigation()
+      }
+      AsyncFunction("setVisibleFootprints") { (ref: OrientedImageryLayerRef, footprints: [[String: Any]]) in
+        try await ref.imagery.setVisibleFootprints(footprints)
+      }
     }
+    // One image of an oriented imagery layer: comes in search results, never built from JS.
+    Class(OrientedImageRef.self) {
+      AsyncFunction("imageToLocation") { (ref: OrientedImageRef, coordinate: [String: Any]) in
+        try await ref.imageToLocation(coordinate)
+      }
+      AsyncFunction("locationToImage") { (ref: OrientedImageRef, location: [String: Any]) in
+        try await ref.locationToImage(location)
+      }
+    }
+    // GaussianSplatLayer (ArcGIS 300.2) — 3D Gaussian splats from a scene service or portal item.
+    Class(GaussianSplatLayerRef.self) {
+      Constructor { (props: [String: Any]) throws -> GaussianSplatLayerRef in
+        let ref = try GaussianSplatLayerRef(props: props)
+        ref.applyProps(props)
+        return ref
+      }
+      Function("applyProps") { (ref: GaussianSplatLayerRef, changed: [String: Any]) in ref.applyProps(changed) }
+    }
+    // The splat budget is a static of the SDK class, shared by every Gaussian splat layer.
+    Function("getGaussianSplatBudgetFactor") { Double(GaussianSplatLayer.splatBudgetFactor) }
+    Function("setGaussianSplatBudgetFactor") { (factor: Double) in GaussianSplatLayer.splatBudgetFactor = Float(factor) }
     Class(SubtypeFeatureLayerRef.self) {
       Constructor { (props: [String: Any]) -> SubtypeFeatureLayerRef in
         let ref = SubtypeFeatureLayerRef(url: props["url"] as? String ?? "")

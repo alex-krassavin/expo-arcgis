@@ -3,6 +3,11 @@ name: CodeQL
 # Code scanning with CodeQL's security queries over everything this repository ships or runs: the
 # library's TypeScript, the module's Kotlin and Swift, and these workflows. Alerts land in the
 # Security tab and, from a pull request, on the lines that introduce them.
+#
+# Swift is off for now: ArcGIS 300.2 needs Xcode 27 (Swift 6.4), and CodeQL neither traces builds
+# on Xcode 27 nor analyzes Swift 6.4 (github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4).
+# Its steps below stay: add the Swift entry back to analyze-native's matrix once CodeQL supports
+# them.
 on:
   push:
     branches: [main]
@@ -74,7 +79,7 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
 
-  # Kotlin and Swift, when the native side changed.
+  # Kotlin (and Swift, once CodeQL supports Swift 6.4), when the native side changed.
   analyze-native:
     name: CodeQL · ${{ matrix.label }}
     needs: changes
@@ -96,10 +101,13 @@ jobs:
             language: java-kotlin
             build-mode: manual
             runner: ubuntu-latest
-          - label: Swift
-            language: swift
-            build-mode: manual
-            runner: macos-26
+          # Swift, off until CodeQL supports Xcode 27 and Swift 6.4 (see the top of this file).
+          # ArcGIS 300.2's Swift package needs Xcode 27 (swift-tools 6.4), as in CI's iOS jobs.
+          # To bring it back:
+          # - label: Swift
+          #   language: swift
+          #   build-mode: manual
+          #   runner: xcode-27
     steps:
       - uses: actions/checkout@v7
 

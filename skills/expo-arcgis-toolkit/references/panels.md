@@ -4,10 +4,10 @@
 
 - How panels work
 - BasemapGallery
-- Bookmarks (iOS)
+- Bookmarks
 - Legend (Android)
 - Search (iOS)
-- BuildingExplorer (iOS)
+- BuildingExplorer
 - UtilityNetworkTrace
 - FloatingPanel (iOS)
 - Examples
@@ -37,19 +37,21 @@ Panels are native views of their own, which the app lays out. They take React Na
 ArcGIS Online's developer basemaps. Picking one makes it the basemap of the nearest `<Map>`. It
 has no props besides `ViewProps`, and works for a `<Map>` (not a `<Scene>`).
 
-## Bookmarks (iOS)
+## Bookmarks
 
 The bookmarks of the view's map or scene (a web map's own, or `<Map bookmarks>`), or the ones
-given. Picking one moves the view to it.
+given. Picking one moves the view to it. On Android it is the Kotlin Toolkit's bookmarks list
+(ArcGIS 300.2), a plain list that is never presented.
 
 | Prop | Type | Default |
 |---|---|---|
 | `bookmarks` | `Bookmark[]`, each `{ name: string; viewpoint?: Viewpoint }` | the bookmarks of the view's map or scene |
 | `geoView` | ref of a `<MapView>`, `<SceneView>` or `<LocalSceneView>` | the view it is placed in |
 | `onSelectionChange` | `(bookmark: Bookmark) => void` | |
-| `onIsPresentedChange` | `(isPresented: boolean) => void`: called with `false` when it asks to be hidden (after a pick, or on Done) | |
+| `onIsPresentedChange` | `(isPresented: boolean) => void`: called with `false` when it asks to be hidden (after a pick, or on Done). iOS only. | |
 
 To show it as a pop-over, mount it on a button press and unmount it from `onIsPresentedChange`.
+Android never asks to be hidden: unmount it from `onSelectionChange` too.
 
 ## Legend (Android)
 
@@ -92,17 +94,18 @@ default) and moves the view to the results.
 
 Results and suggestions default to 6 each.
 
-## BuildingExplorer (iOS)
+## BuildingExplorer
 
 For a `<LocalSceneView>` whose scene has building scene layers. It browses their levels,
 construction phases and categories, and highlights a level: the levels above hide, and the ones
 below turn x-ray. Its "zoom to building" moves the view. A `<SceneView>` doesn't work: use a
-`<Scene>` with a local web scene, shown in a `<LocalSceneView>`.
+`<Scene>` with a local web scene, shown in a `<LocalSceneView>`. Android has it since ArcGIS
+300.2.
 
 | Prop | Type | Default |
 |---|---|---|
 | `geoView` | ref of a `<LocalSceneView>` | the view it is placed in |
-| `onSelectionChange` | `(selection: BuildingExplorerSelection \| null) => void`; `null` when it clears | |
+| `onSelectionChange` | `(selection: BuildingExplorerSelection \| null) => void`; `null` when it clears. iOS only: the Kotlin Toolkit doesn't report the selection. | |
 
 `BuildingExplorerSelection` is `{ layer: string; level: string; phase: number | null }`.
 `layer` is the building scene layer's name, and `level` is empty when all levels show.
@@ -218,7 +221,7 @@ export default function MapWithLegend() {
 }
 ```
 
-A building explorer below a local scene (iOS):
+A building explorer below a local scene:
 
 ```tsx
 import { useRef } from 'react';

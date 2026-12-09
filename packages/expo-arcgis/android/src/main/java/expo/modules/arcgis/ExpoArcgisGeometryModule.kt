@@ -3,9 +3,11 @@ package expo.modules.arcgis
 import com.arcgismaps.ArcGISEnvironment
 import com.arcgismaps.httpcore.authentication.ArcGISCredentialStore
 import com.arcgismaps.httpcore.authentication.NetworkCredentialStore
+import com.arcgismaps.mapping.layers.GaussianSplatLayer
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 
 /**
  * Second native module hosting the GeometryEngine + CoordinateFormatter operations, exposed to
@@ -136,12 +138,9 @@ class ExpoArcgisGeometryModule : Module() {
       }
       Function("applyProps") { ref: BuildingSceneLayerRef, changed: Map<String, Any?> -> ref.applyProps(changed) }
     }
-    Class(OrientedImageryLayerRef::class) {
-      Constructor { props: Map<String, Any?> ->
-        OrientedImageryLayerRef(appContext, props["url"] as? String ?: "").also { it.applyProps(props) }
-      }
-      Function("applyProps") { ref: OrientedImageryLayerRef, changed: Map<String, Any?> -> ref.applyProps(changed) }
-    }
+    // ArcGIS 300.2 layers and their APIs, outside definition(): it is near the JVM's 64 KB method limit.
+    orientedImageryDefinition(this@ExpoArcgisGeometryModule)
+    gaussianSplatDefinition(this@ExpoArcgisGeometryModule)
     Class(SubtypeFeatureLayerRef::class) {
       Constructor { props: Map<String, Any?> ->
         SubtypeFeatureLayerRef(appContext, props["url"] as? String ?: "").also { it.applyProps(props) }
@@ -229,4 +228,56 @@ class ExpoArcgisGeometryModule : Module() {
       estimateTileCacheSize(tileServiceUrl, areaOfInterest, minScale, maxScale)
     }
   }
+}
+
+/** `<OrientedImageryLayer>` and the images it hands out (ArcGIS 300.2: search, sequences, footprints). */
+private fun ModuleDefinitionBuilder.orientedImageryDefinition(module: Module) {
+  Class(OrientedImageryLayerRef::class) {
+    Constructor { props: Map<String, Any?> ->
+      OrientedImageryLayerRef(module.appContext, props["url"] as? String ?: "").also { it.applyProps(props) }
+    }
+    Function("applyProps") { ref: OrientedImageryLayerRef, changed: Map<String, Any?> -> ref.applyProps(changed) }
+    // ArcGIS 300.2: image search, sequences and footprints.
+    AsyncFunction("searchImages") Coroutine { ref: OrientedImageryLayerRef, location: Map<String, Any?>, parameters: Map<String, Any?>? ->
+      ref.imagery.searchImages(location, parameters)
+    }
+    AsyncFunction("getImageForFeature") Coroutine { ref: OrientedImageryLayerRef, feature: FeatureRef ->
+      ref.imagery.getImageForFeature(feature)
+    }
+    AsyncFunction("getAdjacentImage") Coroutine { ref: OrientedImageryLayerRef, image: OrientedImageRef, step: String ->
+      ref.imagery.getAdjacentImage(image, step)
+    }
+    AsyncFunction("supportsSequentialNavigation") Coroutine { ref: OrientedImageryLayerRef ->
+      ref.imagery.supportsSequentialNavigation()
+    }
+    AsyncFunction("setVisibleFootprints") Coroutine { ref: OrientedImageryLayerRef, footprints: List<Map<String, Any?>> ->
+      ref.imagery.setVisibleFootprints(footprints)
+    }
+  }
+  // One image of an oriented imagery layer: comes in search results, never built from JS.
+  Class(OrientedImageRef::class) {
+    Constructor {
+      throw IllegalStateException("OrientedImageRef comes from an <OrientedImageryLayer>'s searches and cannot be constructed from JavaScript.")
+    }
+    AsyncFunction("imageToLocation") Coroutine { ref: OrientedImageRef, coordinate: Map<String, Any?> ->
+      ref.imageToLocation(coordinate)
+    }
+    AsyncFunction("locationToImage") Coroutine { ref: OrientedImageRef, location: Map<String, Any?> ->
+      ref.locationToImage(location)
+    }
+  }
+}
+
+/** `<GaussianSplatLayer>` (ArcGIS 300.2) and its shared splat budget. */
+private fun ModuleDefinitionBuilder.gaussianSplatDefinition(module: Module) {
+  // GaussianSplatLayer (ArcGIS 300.2) — 3D Gaussian splats from a scene service or portal item.
+  Class(GaussianSplatLayerRef::class) {
+    Constructor { props: Map<String, Any?> ->
+      GaussianSplatLayerRef(module.appContext, props).also { it.applyProps(props) }
+    }
+    Function("applyProps") { ref: GaussianSplatLayerRef, changed: Map<String, Any?> -> ref.applyProps(changed) }
+  }
+  // The splat budget is a static of the SDK class, shared by every Gaussian splat layer.
+  Function("getGaussianSplatBudgetFactor") { GaussianSplatLayer.splatBudgetFactor.toDouble() }
+  Function("setGaussianSplatBudgetFactor") { factor: Double -> GaussianSplatLayer.splatBudgetFactor = factor.toFloat() }
 }

@@ -34,8 +34,8 @@ authentication.
 | | Supported |
 |---|---|
 | Expo | SDK **56**, **57** and **58** (New Architecture) |
-| iOS | **18.0+**, built with **Xcode 26** or **27** |
-| Android | **API 28+** (Android 9), compileSdk **37** — Esri deprecated API 28 in ArcGIS 300.1; the next SDK release requires API 29 |
+| iOS | **18.0+**, built with **Xcode 27** (ArcGIS 300.2's Swift package needs Swift 6.4) |
+| Android | **API 29+** (Android 10), compileSdk **37** — ArcGIS 300.2 dropped Android 9 (API 28) |
 | Auth | An [ArcGIS API key](https://developers.arcgis.com/documentation/security-and-authentication/api-key-authentication/) (or token / OAuth) |
 
 Every change is built in a fresh app on each supported Expo SDK — Android, iOS, and a typecheck +
@@ -47,7 +47,7 @@ bundle — so the table is what CI checks, not a guess:
 | 57 | 0.86 |
 | 56 | 0.85 |
 
-The iOS and Android minimums come from ArcGIS Maps SDK 300.1; the config plugin raises your app to
+The iOS and Android minimums come from ArcGIS Maps SDK 300.2; the config plugin raises your app to
 them. On **Xcode 27**, Expo SDK 56 builds only from **56.0.23** on (`npx expo install --fix`) —
 earlier `expo-modules-jsi` releases don't compile with its Swift.
 
@@ -156,7 +156,7 @@ runs every sample. From a clone of the repository:
 npm install                                    # the packages, built on install
 cd example
 npm install
-ARCGIS_API_KEY=your_key npx expo run:android   # or run:ios (needs Xcode 26+)
+ARCGIS_API_KEY=your_key npx expo run:android   # or run:ios (needs Xcode 27)
 ```
 
 ## AI agents

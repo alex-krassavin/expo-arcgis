@@ -1,6 +1,6 @@
 import { NativeModule, requireNativeModule } from 'expo';
 
-import type { GroupLayerRef, JobRef, LayerRef } from './ExpoArcgisModule';
+import type { GroupLayerRef, JobRef, LayerRef, OrientedImageryLayerRef } from './ExpoArcgisModule';
 import type { PersistentCredentialStoreOptions } from './auth';
 import type {
   AnnotationLayerProps,
@@ -9,6 +9,7 @@ import type {
   BuildingSceneLayerProps,
   DimensionLayerProps,
   FeatureCollectionLayerProps,
+  GaussianSplatLayerProps,
   GeoPackageLayerProps,
   LayerProps,
   OrientedImageryLayerProps,
@@ -194,11 +195,15 @@ declare class ExpoArcgisGeometryModule extends NativeModule {
   AnnotationLayerRef: new (props: AnnotationLayerProps) => LayerRef;
   DimensionLayerRef: new (props: DimensionLayerProps) => LayerRef;
   BuildingSceneLayerRef: new (props: BuildingSceneLayerProps) => LayerRef;
-  OrientedImageryLayerRef: new (props: OrientedImageryLayerProps) => LayerRef;
+  OrientedImageryLayerRef: new (props: OrientedImageryLayerProps) => OrientedImageryLayerRef;
   SubtypeFeatureLayerRef: new (props: SubtypeFeatureLayerProps) => LayerRef;
   GroupLayerRef: new (props: LayerProps) => GroupLayerRef;
   FeatureCollectionLayerRef: new (props: FeatureCollectionLayerProps) => LayerRef;
   GeoPackageLayerRef: new (props: GeoPackageLayerProps) => LayerRef;
+  GaussianSplatLayerRef: new (props: GaussianSplatLayerProps) => LayerRef;
+  /** `GaussianSplatLayer.splatBudgetFactor`, shared by every Gaussian splat layer (ArcGIS 300.2). */
+  getGaussianSplatBudgetFactor(): number;
+  setGaussianSplatBudgetFactor(factor: number): void;
 }
 
 export default requireNativeModule<ExpoArcgisGeometryModule>('ExpoArcgisGeometry');

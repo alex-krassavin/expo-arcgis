@@ -1,9 +1,8 @@
 import { requireNativeView } from 'expo';
 import { useGeoViewRef, type GeoViewHandle } from 'expo-arcgis';
 import type { RefObject } from 'react';
-import { Platform, type NativeSyntheticEvent, type ViewProps } from 'react-native';
+import type { NativeSyntheticEvent, ViewProps } from 'react-native';
 
-import { availableOn } from './availableOn';
 import { registryId } from './registryId';
 
 /** What the building explorer has selected: a building scene layer, and its level and phase. */
@@ -22,7 +21,10 @@ export type BuildingExplorerProps = ViewProps & {
    * placed in
    */
   geoView?: RefObject<GeoViewHandle | null>;
-  /** Called with each selection, or `null` when it clears. */
+  /**
+   * Called with each selection, or `null` when it clears.
+   * @platform ios — the Kotlin Toolkit's building explorer doesn't report its selection.
+   */
   onSelectionChange?: (selection: BuildingExplorerSelection | null) => void;
 };
 
@@ -34,18 +36,17 @@ type NativeBuildingExplorerProps = Omit<BuildingExplorerProps, 'geoView' | 'onSe
   ) => void;
 };
 
-// The Kotlin Toolkit has no building explorer: the native view exists on iOS only.
-const NativeBuildingExplorer =
-  Platform.OS === 'ios'
-    ? requireNativeView<NativeBuildingExplorerProps>('ExpoArcgisToolkit', 'BuildingExplorerView')
-    : null;
+const NativeBuildingExplorer = requireNativeView<NativeBuildingExplorerProps>(
+  'ExpoArcgisToolkit',
+  'BuildingExplorerView'
+);
 
 /**
  * The ArcGIS Toolkit's building explorer, for a `<LocalSceneView>` with building scene layers: it
  * browses their levels, construction phases and categories, highlights a level (the ones above
  * hide, the ones below turn x-ray), and its "zoom to building" moves the view. A panel: place it
  * inside the `<LocalSceneView>` and lay it out over the scene, or anywhere else with the view's ref
- * as `geoView`.
+ * as `geoView`. The Kotlin Toolkit has it since ArcGIS 300.2.
  *
  * ```tsx
  * const view = useRef<LocalSceneViewHandle>(null);
@@ -55,16 +56,9 @@ const NativeBuildingExplorer =
  * </Scene>
  * <BuildingExplorer geoView={view} style={{ height: 360 }} />
  * ```
- *
- * @platform ios — the Kotlin Toolkit has no building explorer; on Android it renders nothing.
  */
-export function BuildingExplorer(props: BuildingExplorerProps) {
-  return availableOn('ios', '<BuildingExplorer>') ? <BuildingExplorerPanel {...props} /> : null;
-}
-
-function BuildingExplorerPanel({ geoView, onSelectionChange, ...props }: BuildingExplorerProps) {
+export function BuildingExplorer({ geoView, onSelectionChange, ...props }: BuildingExplorerProps) {
   const ref = useGeoViewRef(geoView);
-  if (!NativeBuildingExplorer) return null;
   return (
     <NativeBuildingExplorer
       {...props}

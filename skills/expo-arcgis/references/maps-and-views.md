@@ -53,6 +53,7 @@ Toolkit components) and lays any other React Native children over the map.
 | `locationDisplay` | `LocationDisplay` | Shows the device location; see [real-time-and-location.md](real-time-and-location.md). |
 | `timeExtent` | `{ startTime, endTime } \| null` | Epoch ms; filters time-aware layers. |
 | `grid` | `GridConfig \| null` | `{ type: 'mgrs' \| 'utm' \| 'usng' \| 'latitude-longitude', visible? }`. |
+| `useSystemTextScale` | `boolean` | Android only (ArcGIS 300.2): whether text the view draws follows the system font size. Default `true`. `<SceneView>` and `<LocalSceneView>` take it too. |
 | `onMapLoaded` | `(e: { nativeEvent: { spatialReferenceWkid } }) => void` | The map loaded. |
 | `onMapLoadError` | `(e: { nativeEvent: { message } }) => void` | The map failed to load. Always handle it. |
 | `onTap` | `(e: { nativeEvent: TapEventPayload }) => void` | `mapPoint: { latitude, longitude }`, `screenPoint: { x, y }`. |

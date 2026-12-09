@@ -146,5 +146,22 @@ class ExpoArcgisToolkitModule : Module() {
       Prop("typography") { view: LegendView, value: Map<String, Any?>? -> view.setTypography(value) }
       OnViewDestroys { view: LegendView -> view.destroy() }
     }
+
+    // The Kotlin Toolkit's bookmarks list (ArcGIS 300.2). It isn't presented, so it has no
+    // onIsPresentedChange.
+    View(BookmarksView::class) {
+      Events("onSelectionChange")
+      // The view the bookmarks belong to: expo-arcgis's GeoViewRef of a <MapView> / <SceneView>.
+      Prop("geoView") { view: BookmarksView, ref: GeoViewRef? -> view.setGeoView(ref) }
+      Prop("bookmarks") { view: BookmarksView, items: List<Map<String, Any?>>? -> view.setBookmarks(items) }
+      OnViewDestroys { view: BookmarksView -> view.destroy() }
+    }
+
+    // The Kotlin Toolkit's building explorer (ArcGIS 300.2). It doesn't report its selection.
+    View(BuildingExplorerView::class) {
+      // The view the explorer is for: expo-arcgis's GeoViewRef of a <LocalSceneView>.
+      Prop("geoView") { view: BuildingExplorerView, ref: GeoViewRef? -> view.setGeoView(ref) }
+      OnViewDestroys { view: BuildingExplorerView -> view.destroy() }
+    }
   }
 }

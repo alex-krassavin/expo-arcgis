@@ -1,9 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-09
+
+ArcGIS Maps SDK Toolkit 300.2.
+
+### Breaking
+
+- It needs expo-arcgis 0.9.0 or later, which brings ArcGIS Maps SDK 300.2: Xcode 27 on iOS, API 29
+  on Android.
 
 ### Added
 
+- `Bookmarks` on Android: the Kotlin Toolkit's bookmarks list, new in 300.2. Picking a bookmark
+  moves the view and calls `onSelectionChange`. `onIsPresentedChange` stays iOS-only, because the
+  Kotlin list isn't presented.
+- `BuildingExplorer` on Android: the Kotlin Toolkit's building explorer, new in 300.2, for a
+  `<LocalSceneView>`. `onSelectionChange` stays iOS-only, because the Kotlin Toolkit doesn't report
+  the selection.
+- `LocationButton allowsHidingLocationDisplay` (iOS): whether the long-press menu offers "Hide
+  Location".
 - The package ships its agent skill for coding agents, in `skills/expo-arcgis-toolkit/`
   (`SKILL.md` and `references/`), for the installed version. See
   [AI agents](https://mapforge.dev/guides/ai-agents/) to install it in Claude Code, Codex, Cursor

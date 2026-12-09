@@ -161,22 +161,25 @@ func serializeIdentifyResult(_ result: IdentifyLayerResult) -> [String: Any] {
 
 /// Serializes a `VectorTileFeature` to `{ id, styleLayerId, styleLayerType, attributes, geometry }`.
 func serializeVectorTileFeature(_ feature: VectorTileFeature) -> [String: Any] {
-  let styleLayerType: String
-  switch feature.styleLayerType {
-  case .background: styleLayerType = "background"
-  case .circle: styleLayerType = "circle"
-  case .fill: styleLayerType = "fill"
-  case .line: styleLayerType = "line"
-  default: styleLayerType = "symbol"
-  }
   return [
     "id": feature.id,
     "styleLayerId": feature.styleLayerID,
-    "styleLayerType": styleLayerType,
+    "styleLayerType": jsName(feature.styleLayerType),
     "attributes": feature.attributes.mapValues { $0 as Any },
     // The SDK only returns geometry for point-based features; line and fill hits carry none.
     "geometry": feature.geometry.map(dictFromGeometry) as Any,
   ]
+}
+
+/// Serializes a `VectorTileStyleLayerType` to the lowercase names used by the JS types.
+func jsName(_ type: VectorTileStyleLayerType) -> String {
+  switch type {
+  case .background: return "background"
+  case .circle: return "circle"
+  case .fill: return "fill"
+  case .line: return "line"
+  default: return "symbol"
+  }
 }
 
 /// Evaluates each identified popup and flattens its fields into `{ title, fields: [{label, value}] }`.

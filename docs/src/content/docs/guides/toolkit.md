@@ -64,11 +64,11 @@ By default, the plugin adds:
 | `LocationButton` | over a map view | ✓ | — | [Location button](/samples/toolkit-location-button/) |
 | `FloorFilter` | over a map or scene view (floor-aware data) | ✓ | ✓ | [Floor filter](/samples/toolkit-floor-filter/) |
 | `BasemapGallery` | panel for a map | ✓ | ✓ | [Basemap gallery](/samples/toolkit-basemap-gallery/) |
-| `Bookmarks` | panel for a map or scene view | ✓ | — | [Bookmarks](/samples/toolkit-bookmarks/) |
+| `Bookmarks` | panel for a map or scene view | ✓ | ✓ | [Bookmarks](/samples/toolkit-bookmarks/) |
 | `Legend` | panel for a map or scene view | — | ✓ | [Legend](/samples/toolkit-legend/) |
 | `Search` | panel for a map or scene view | ✓ | — | [Search](/samples/toolkit-search/) |
 | `FloatingPanel` | panel with React content, floating over a map or scene view | ✓ | — | [Floating panel](/samples/toolkit-floating-panel/) |
-| `BuildingExplorer` | panel for a local scene view | ✓ | — | [Building explorer](/samples/toolkit-building-explorer/) |
+| `BuildingExplorer` | panel for a local scene view | ✓ | ✓ | [Building explorer](/samples/toolkit-building-explorer/) |
 | `UtilityNetworkTrace` | panel for a map view (utility networks) | ✓ | ✓ | [Utility network trace](/samples/toolkit-utility-network-trace/) |
 | `PopupView` | panel (a popup from `identifyPopups`) | ✓ | ✓ | [Popup](/samples/toolkit-popup/) |
 | `FeatureFormView` | panel (a feature from `identify`) | ✓ | ✓ | [Feature form](/samples/toolkit-feature-form/) |

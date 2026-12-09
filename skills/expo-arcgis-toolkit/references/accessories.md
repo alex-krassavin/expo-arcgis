@@ -72,7 +72,8 @@ it renders nothing. The location permission comes from expo-arcgis's plugin opti
 | Prop | Type | Default |
 |---|---|---|
 | `alignment` | `AccessoryAlignment` | `'topLeading'` |
-| `autoPanModes` | `LocationDisplayAutoPanMode[]` (from expo-arcgis: `'off' \| 'recenter' \| 'navigation' \| 'compassNavigation'`). With `'off'` among them, a long press stops the location display. | the Toolkit's modes |
+| `autoPanModes` | `LocationDisplayAutoPanMode[]` (from expo-arcgis: `'off' \| 'recenter' \| 'navigation' \| 'compassNavigation'`). A tap cycles through them; a long press lists them. | the Toolkit's modes |
+| `allowsHidingLocationDisplay` | `boolean`: whether the long-press menu offers "Hide Location", which stops the location display (Toolkit 300.2) | `true` |
 
 ## FloorFilter
 
