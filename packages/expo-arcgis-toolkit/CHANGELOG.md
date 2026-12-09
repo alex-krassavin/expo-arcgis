@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-09
 
 ArcGIS Maps SDK Toolkit 300.2.
 
