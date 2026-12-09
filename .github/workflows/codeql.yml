@@ -99,7 +99,8 @@ jobs:
           - label: Swift
             language: swift
             build-mode: manual
-            runner: macos-26
+            # ArcGIS 300.2's Swift package needs Xcode 27 (swift-tools 6.4), as in CI's iOS jobs.
+            runner: xcode-27
     steps:
       - uses: actions/checkout@v7
 

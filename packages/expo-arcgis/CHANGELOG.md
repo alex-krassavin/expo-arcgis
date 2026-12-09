@@ -2,8 +2,49 @@
 
 ## Unreleased
 
+ArcGIS Maps SDK 300.2.
+
+### Breaking
+
+- **ArcGIS Maps SDK 300.2** (Swift and Kotlin, and the Kotlin Toolkit's geoview-compose). Its own
+  requirements become the app's:
+  - iOS: building needs **Xcode 27**. The Swift package is `swift-tools-version: 6.4`, which
+    Xcode 26 can't read. The deployment target stays iOS 18.
+  - Android: **API 29** (Android 10) or later. The config plugin raises `minSdkVersion` to 29;
+    300.2 dropped Android 9.
+  - Android: 300.2 is built with Kotlin 2.4. The config plugin's flag that lets an older Kotlin
+    compiler read its metadata now applies on Expo SDK 56, 57 and 58.
+
 ### Added
 
+- `<GaussianSplatLayer>`: 3D Gaussian splats from a `portalItem` or a service `url`, which 300.2
+  brings to mobile. The SDK draws them in a `<LocalSceneView>` only.
+  `GaussianSplatLayer.splatBudgetFactor` reads and sets the splat budget that all such layers
+  share.
+- `<OrientedImageryLayer>`'s ref has the oriented imagery API of 300.2:
+  - `searchImages(location, { maxResults, applyHeightFilter })`: the images that show a place, the
+    most suitable first;
+  - `getImageForFeature(feature)`, from an identified feature's `ref`;
+  - `getAdjacentImage(image, 'next' | 'previous')` and `supportsSequentialNavigation()`, for
+    sequences such as a video's frames;
+  - `setVisibleFootprints([...])`: the ground the images cover, drawn by the layer, whole or for
+    the part of a panorama in view.
+
+  Each image is an `OrientedImage`: its `type`, `dataUrl`, `geometry` and `attributes`, and `ref`.
+  An `OrientedImageRef` converts between the image's pixels and the places they show
+  (`imageToLocation`, `locationToImage`).
+- `<VectorTileLayer styleLayers>`: shows, hides and filters the style's layers by id, in one batch
+  update. A style layer dropped from the prop goes back to the style's own look. The layer's ref has
+  `getStyleLayers()`: their ids, types, sources, visibility and filters. `url` also takes a style or
+  TileJSON URL.
+- `<FeatureLayer displayFilterEnabled>`: turns the display filter off without losing it, as a web
+  map's "disable display filter" does.
+- `<SceneLayer labels>`: label definitions for a 3D object scene layer, as a feature layer has.
+- `<LocalSceneView>` draws `<GraphicsOverlay>` children. The SDK draws point graphics, in dynamic
+  rendering mode, in a local scene view.
+- Android: `useSystemTextScale` on `<MapView>`, `<SceneView>` and `<LocalSceneView>`: whether the
+  text the view draws, such as labels, follows the system font size. On iOS the views follow
+  Dynamic Type themselves.
 - The package ships its agent skill for coding agents, in `skills/expo-arcgis/` (`SKILL.md` and
   `references/`), for the installed version. See
   [AI agents](https://mapforge.dev/guides/ai-agents/) to install it in Claude Code, Codex, Cursor

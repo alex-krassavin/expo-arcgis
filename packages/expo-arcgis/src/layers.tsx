@@ -16,6 +16,9 @@ import type {
   RasterLayerProps,
   SubtypeFeatureLayerProps,
   FeatureCollectionLayerProps,
+  GaussianSplatLayerProps,
+  OrientedImageryLayerHandle,
+  VectorTileLayerHandle,
   VectorTileLayerProps,
   WebTiledLayerProps,
   WfsLayerProps,
@@ -26,8 +29,11 @@ import ExpoArcgisModule from './ExpoArcgisModule';
 import ExpoArcgisGeometryModule from './ExpoArcgisGeometryModule';
 import { createLayerComponent } from './createLayerComponent';
 
-/** Declarative `ArcGISVectorTiledLayer` (vector tile service / style). 2D (and 3D). */
-export const VectorTileLayer = createLayerComponent<VectorTileLayerProps>(
+/**
+ * Declarative `ArcGISVectorTiledLayer` (vector tile service, style or TileJSON). 2D (and 3D).
+ * `styleLayers` edits its style's layers; its ref lists them (`getStyleLayers`).
+ */
+export const VectorTileLayer = createLayerComponent<VectorTileLayerProps, VectorTileLayerHandle>(
   'VectorTileLayer',
   (props) => new ExpoArcgisModule.VectorTiledLayerRef(props)
 );
@@ -121,11 +127,50 @@ export const BuildingSceneLayer = createLayerComponent<BuildingSceneLayerProps>(
   (props) => new ExpoArcgisGeometryModule.BuildingSceneLayerRef(props)
 );
 
-/** Declarative oriented imagery layer (positioned/oriented photos) from a feature service URL. */
-export const OrientedImageryLayer = createLayerComponent<OrientedImageryLayerProps>(
-  'OrientedImageryLayer',
-  (props) => new ExpoArcgisGeometryModule.OrientedImageryLayerRef(props)
+/**
+ * Declarative oriented imagery layer (positioned/oriented photos) from a feature service URL. Its
+ * ref finds the images that show a place, a feature's image and the next one along a capture path,
+ * and draws their footprints (ArcGIS 300.2).
+ */
+export const OrientedImageryLayer = createLayerComponent<
+  OrientedImageryLayerProps,
+  OrientedImageryLayerHandle
+>('OrientedImageryLayer', (props) => new ExpoArcgisGeometryModule.OrientedImageryLayerRef(props));
+
+const GaussianSplatLayerComponent = createLayerComponent<GaussianSplatLayerProps>(
+  'GaussianSplatLayer',
+  (props) => new ExpoArcgisGeometryModule.GaussianSplatLayerRef(props)
 );
+
+/**
+ * Declarative `GaussianSplatLayer` (3D, ArcGIS 300.2 on mobile): a captured scene drawn as
+ * Gaussian splats, from a `portalItem` or a service `url`. Place it in a local `<Scene>`: the SDK
+ * draws these layers in a `<LocalSceneView>` only.
+ *
+ * `GaussianSplatLayer.splatBudgetFactor`, as in the SDK, is the splat budget every Gaussian splat
+ * layer shares: higher keeps more detail and costs more rendering work, lower the reverse.
+ *
+ * ```tsx
+ * GaussianSplatLayer.splatBudgetFactor = 0.5; // a lighter load on older phones
+ *
+ * <Scene viewingMode="local" basemap="arcGISImagery">
+ *   <GaussianSplatLayer portalItem={{ itemId: 'f27aca1bb8754a93be6d513dc5188035' }} />
+ *   <LocalSceneView style={{ flex: 1 }} />
+ * </Scene>
+ * ```
+ */
+export const GaussianSplatLayer = Object.defineProperty(
+  GaussianSplatLayerComponent,
+  'splatBudgetFactor',
+  {
+    get: () => ExpoArcgisGeometryModule.getGaussianSplatBudgetFactor(),
+    set: (factor: number) => ExpoArcgisGeometryModule.setGaussianSplatBudgetFactor(factor),
+    enumerable: true,
+  }
+) as typeof GaussianSplatLayerComponent & {
+  /** The splat budget every Gaussian splat layer shares (`GaussianSplatLayer.splatBudgetFactor`). */
+  splatBudgetFactor: number;
+};
 
 /** Declarative subtype feature layer (one sublayer per subtype) from a feature service URL. */
 export const SubtypeFeatureLayer = createLayerComponent<SubtypeFeatureLayerProps>(

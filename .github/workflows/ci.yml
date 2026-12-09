@@ -157,7 +157,7 @@ jobs:
           node-version: 24
           cache: npm
 
-      # ArcGIS 300.1 ships Kotlin 2.3.20 metadata; the module reads it with
+      # ArcGIS 300.2 ships Kotlin 2.4.10 metadata; the module reads it with
       # -Xskip-metadata-version-check. JDK 17 is what the Expo/AGP toolchain expects.
       - uses: actions/setup-java@v6
         with:
@@ -186,11 +186,12 @@ jobs:
 
   ios:
     name: iOS · Expo SDK ${{ matrix.sdk }}
-    # macOS 26 ships Xcode 26.0.1–26.6 (26.6 default). ArcGIS 300.1 requires Xcode 26+ and an
-    # iOS 18 deployment target, both satisfied by the default toolchain.
+    # ArcGIS 300.2's Swift package declares swift-tools-version 6.4, which only Xcode 27 reads; the
+    # macOS 26 image tops out at Xcode 26.6. The `xcode-27` image (GA since 2026-10-15) has it as its
+    # default. The iOS 18 deployment target is satisfied by its SDK.
     needs: changes
     if: needs.changes.outputs.native == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     strategy:
       fail-fast: false

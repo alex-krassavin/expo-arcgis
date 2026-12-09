@@ -49,6 +49,7 @@ geodatabase. Its ref is a `FeatureLayerHandle` (queries in
 | `labels` | `LabelDefinition[]` | Label rules. |
 | `featureReduction` | `{ type: 'cluster', renderer?, radius?, minSymbolSize?, maxSymbolSize?, enabled? }` | Clustering. |
 | `displayFilter` | `{ whereClause, name? } \| null` | Client-side filter, no new query. |
+| `displayFilterEnabled` | `boolean` | Turns the display filter off without losing it (ArcGIS 300.2). Default `true`. |
 | `scaleDisplayFilter` | `{ minScale?, maxScale?, whereClause }[] \| null` | A where clause per scale range. |
 | `refreshInterval` | `number` | Seconds between automatic refreshes; `0` disables. |
 | `sceneProperties` | `SceneProperties` | 3D placement; ignored in a `<MapView>`. |
@@ -61,7 +62,7 @@ All take `LayerProps` plus:
 |---|---|---|
 | `<TileLayer>` | `url` (tiled map service) | none |
 | `<MapImageLayer>` | `url` (dynamic `.../MapServer`) | none |
-| `<VectorTileLayer>` | `url` (vector tile service or style); `identify` reports its hits in `vectorTileFeatures` | |
+| `<VectorTileLayer>` | `url` (vector tile service, style or TileJSON); `styleLayers?: Record<id, { visible?, filterExpression? }>` edits the style's layers in one batch (a dropped id goes back to the style's look); `identify` reports its hits in `vectorTileFeatures` | `VectorTileLayerHandle`: `getStyleLayers()` |
 | `<WebTiledLayer>` | `urlTemplate` (`{level}`, `{row}`, `{col}`) | |
 | `<OpenStreetMapLayer>` | none | |
 | `<WmsLayer>` | `url`, `layerNames: string[]` | |
@@ -72,10 +73,10 @@ All take `LayerProps` plus:
 | `<KmlLayer>` | `url` (remote `.kml`/`.kmz` or local file) | `KmlLayerHandle`: `getNodes`, `playTour` / `pauseTour` / `resetTour` (iOS only) |
 | `<AnnotationLayer>` | `url` | |
 | `<DimensionLayer>` | `url` | |
-| `<OrientedImageryLayer>` | `url` | |
+| `<OrientedImageryLayer>` | `url` | `OrientedImageryLayerHandle`: `searchImages(point, { maxResults?, applyHeightFilter? })`, `getImageForFeature(featureRef)`, `getAdjacentImage(imageRef, 'next' \| 'previous')`, `supportsSequentialNavigation()`, `setVisibleFootprints([{ image, fillColor?, outlineColor?, view?, imageCoordinates? }])`. Each `OrientedImage` has `type`, `dataUrl`, `geometry`, `attributes` and `ref` (`imageToLocation`, `locationToImage`). |
 | `<SubtypeFeatureLayer>` | `url` | |
 | `<DynamicEntityLayer>` | stream service or custom feed | see [real-time-and-location.md](real-time-and-location.md) |
-| `<SceneLayer>`, `<IntegratedMeshLayer>`, `<PointCloudLayer>`, `<Ogc3DTilesLayer>`, `<BuildingSceneLayer>` | 3D layers | see [3d-and-analysis.md](3d-and-analysis.md) |
+| `<SceneLayer>`, `<IntegratedMeshLayer>`, `<PointCloudLayer>`, `<Ogc3DTilesLayer>`, `<BuildingSceneLayer>`, `<GaussianSplatLayer>` | 3D layers | see [3d-and-analysis.md](3d-and-analysis.md) |
 
 ## Group, in-memory and local-file layers
 

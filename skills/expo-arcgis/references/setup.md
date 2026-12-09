@@ -16,15 +16,15 @@
 |---|---|
 | Expo | SDK 56, 57 and 58, New Architecture |
 | React Native | 0.85 (SDK 56), 0.86 (SDK 57), 0.88 (SDK 58) |
-| iOS | 18.0+, built with Xcode 26 or 27 |
-| Android | API 28+ (Android 9), compileSdk 37 |
-| ArcGIS Maps SDK | 300.1 (Kotlin `com.esri:arcgis-maps-kotlin`, Swift package `arcgis-maps-sdk-swift`) |
+| iOS | 18.0+, built with Xcode 27 |
+| Android | API 29+ (Android 10), compileSdk 37 |
+| ArcGIS Maps SDK | 300.2 (Kotlin `com.esri:arcgis-maps-kotlin`, Swift package `arcgis-maps-sdk-swift`) |
 | Auth | An ArcGIS API key, or a token / OAuth credential |
 
-The iOS and Android minimums come from ArcGIS Maps SDK 300.1, and the config plugin raises the
-app to them (it never lowers a higher value). Esri deprecated API 28 in 300.1; the next SDK
-release requires API 29. On Xcode 27, Expo SDK 56 builds only from 56.0.23 on: run
-`npx expo install --fix`.
+The iOS and Android minimums come from ArcGIS Maps SDK 300.2, and the config plugin raises the
+app to them (it never lowers a higher value). 300.2 dropped Android 9 (API 28), and its Swift
+package needs Swift 6.4, so Xcode 26 can't resolve it. On Xcode 27, Expo SDK 56 builds only from
+56.0.23 on: run `npx expo install --fix`.
 
 ## Install
 
@@ -81,7 +81,7 @@ Run `prebuild --clean` again whenever the plugin options change. With the Toolki
 | `locationWhenInUseUsageDescription` | `string` | none | Adds `NSLocationWhenInUseUsageDescription` (iOS) and `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` (Android). Omit it to add no location permissions. |
 
 The plugin also embeds `ArcGIS.framework` in the iOS app, works around Xcode and CocoaPods issues
-the SDK triggers, adds the Kotlin metadata flag Expo SDK 56 and 57 need on Android, and names the
+the SDK triggers, adds the Kotlin metadata flag Expo SDK 56–58 need on Android, and names the
 compileSdk minor level (`android-37.0`) for R8. None of this needs configuring, but all of it is
 missing if the plugin is not in `plugins` or the app was not prebuilt after adding it.
 
@@ -172,7 +172,7 @@ Secured content needs credentials rather than (or as well as) a key: see
 | iOS: crash at launch, `Library not loaded: @rpath/ArcGIS.framework/ArcGIS` | The framework embed phase comes from the plugin: prebuild again. |
 | iOS archive: `"ArcGIS.xcframework-ios.signature" couldn't be copied to "Signatures"` | Fixed by the plugin's signature cleanup: prebuild again. |
 | iOS with Xcode 27 and Expo SDK 56: Swift errors in `expo-modules-jsi` | Expo SDK 56 below 56.0.23. Run `npx expo install --fix`. |
-| Android: Kotlin metadata errors ("compiled with an incompatible version of Kotlin") | ArcGIS 300.1 ships Kotlin 2.3 metadata; Expo SDK 56 and 57 compile with Kotlin 2.1. The plugin adds `-Xskip-metadata-version-check`: prebuild again. |
+| Android: Kotlin metadata errors ("compiled with an incompatible version of Kotlin") | ArcGIS 300.2 ships Kotlin 2.4 metadata; Expo SDK 56 and 57 compile with Kotlin 2.1, SDK 58 with 2.2. The plugin adds `-Xskip-metadata-version-check`: prebuild again. |
 | Android: `Failed to find target with hash string 'android-37'` | compileSdk 37 is published as `android-37.0`; the plugin adds `compileSdkMinor`. Prebuild again, and install the Android 37 SDK platform. |
 | Android: cannot resolve `com.esri:arcgis-maps-kotlin` | Esri's Maven repository is missing: prebuild with the plugin, or set `androidMavenUrl` if a mirror is required. |
 | Plugin error `android/app/build.gradle is not Groovy` | The plugin edits Groovy build files only; Kotlin DSL (`.gradle.kts`) app modules are not supported. |
@@ -186,5 +186,5 @@ Secured content needs credentials rather than (or as well as) a key: see
 | `[expo-arcgis] <Viewshed> must be inside an <AnalysisOverlay>.` | Also for `<LineOfSight>` and `<DistanceMeasurement>`: wrap them in `<AnalysisOverlay>` inside a `<SceneView>`. |
 | `signInWithOAuth on Android requires an openAuthSession callback to open the browser` | Pass the fourth argument on Android (see [authentication.md](authentication.md)). |
 | A `<GeometryEditor>` or `<ImageOverlay>` does nothing in 3D | Both are bound to `<MapView>` only. |
-| `<GraphicsOverlay>` or `<AnalysisOverlay>` does nothing in a `<LocalSceneView>` | The SDK's local scene view (300.1) has no graphics or analysis overlays. |
+| `<AnalysisOverlay>` does nothing in a `<LocalSceneView>`, or a line or polygon graphic doesn't show there | The SDK's local scene view has no analysis overlays, and draws point graphics only (300.2), in dynamic rendering mode. |
 | Graphics or features hidden under a mesh or float wrongly in 3D | Set `sceneProperties` on the overlay or layer: see [3d-and-analysis.md](3d-and-analysis.md). |

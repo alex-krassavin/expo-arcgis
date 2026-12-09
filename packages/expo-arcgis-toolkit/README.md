@@ -58,8 +58,8 @@ their own, which you lay out:
 | `LocationButton` | over a map view | ✓ | — |
 | `FloorFilter` | over a map or scene view (floor-aware data) | ✓ | ✓ |
 | `BasemapGallery` | panel for a map | ✓ | ✓ |
-| `Bookmarks` | panel for a map or scene view | ✓ | — |
-| `BuildingExplorer` | panel for a local scene view | ✓ | — |
+| `Bookmarks` | panel for a map or scene view | ✓ | ✓ |
+| `BuildingExplorer` | panel for a local scene view | ✓ | ✓ |
 | `Legend` | panel for a map or scene view | — | ✓ |
 | `FeatureFormView` | panel (a feature from `identify`) | ✓ | ✓ |
 | `OfflineMapAreas` | panel for a web map (`<Map portalItem>`) | ✓ | ✓ |

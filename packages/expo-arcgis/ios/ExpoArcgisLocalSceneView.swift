@@ -10,6 +10,8 @@ final class LocalSceneViewModel: ObservableObject {
   @Published private(set) var cameraVersion = 0
   /// The UI other packages draw over the scene (expo-arcgis-toolkit's building explorer…).
   @Published private(set) var accessories: [GeoViewAccessory] = []
+  /// The `<GraphicsOverlay>` children (ArcGIS 300.2: point graphics, in dynamic rendering mode).
+  @Published private(set) var graphicsOverlays: [GraphicsOverlay] = []
   /// The view's live state for its accessories and panels; see GeoViewState.
   let viewState = GeoViewState()
   /// Last camera the view reported. Plain storage, not published — reading it must not redraw.
@@ -28,6 +30,10 @@ final class LocalSceneViewModel: ObservableObject {
     self.accessories = accessories
   }
 
+  func setGraphicsOverlays(_ overlays: [GraphicsOverlay]) {
+    graphicsOverlays = overlays
+  }
+
   func setCamera(_ camera: Camera) {
     self.camera = camera
     cameraVersion += 1
@@ -42,7 +48,7 @@ struct ExpoArcgisLocalSceneContainer: View {
   var body: some View {
     if let scene = model.scene {
       LocalSceneViewReader { proxy in
-        LocalSceneView(scene: scene)
+        LocalSceneView(scene: scene, graphicsOverlays: model.graphicsOverlays)
           .onSingleTapGesture { screenPoint, scenePoint in
             // A 3D tap can miss the scene: then there is no point to report.
             guard let scenePoint else { return }
@@ -193,6 +199,11 @@ class ExpoArcgisLocalSceneView: ExpoView {
   /// Receives the accessories other packages declare as `<LocalSceneView>` children.
   func setAccessories(_ refs: [SharedObject]) {
     model.setAccessories(refs.compactMap { $0 as? GeoViewAccessory })
+  }
+
+  /// Receives the graphics overlays declared as `<GraphicsOverlay>` children of the `<LocalSceneView>`.
+  func setGraphicsOverlays(_ refs: [GraphicsOverlayRef]) {
+    model.setGraphicsOverlays(refs.map { $0.overlay })
   }
 
   func setGeoViewRef(_ ref: GeoViewRef?) {

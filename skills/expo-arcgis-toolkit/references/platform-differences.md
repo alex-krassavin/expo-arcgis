@@ -13,10 +13,11 @@ platform's own, and doesn't make up what a platform lacks:
 | Component | iOS | Android |
 |---|:-:|:-:|
 | `Compass`, `Scalebar`, `FloorFilter`, `BasemapGallery` | ✓ | ✓ |
+| `Bookmarks`, `BuildingExplorer` (Android since ArcGIS 300.2) | ✓ | ✓ |
 | `PopupView`, `FeatureFormView`, `UtilityNetworkTrace`, `OfflineMapAreas` | ✓ | ✓ |
 | `Authenticator` | ✓ | ✓ |
 | `TableTopSceneView`, `FlyoverSceneView`, `WorldScaleSceneView` | ✓ | ✓ |
-| `OverviewMap`, `LocationButton`, `Bookmarks`, `Search`, `BuildingExplorer`, `FloatingPanel` | ✓ | — |
+| `OverviewMap`, `LocationButton`, `Search`, `FloatingPanel` | ✓ | — |
 | `jobManager` (its functions do nothing on Android) | ✓ | — |
 | `Legend` | — | ✓ |
 
@@ -28,6 +29,8 @@ Each setting keeps its own platform's name. To configure both platforms, pass bo
 |---|---|---|
 | `Compass` | (default `size` 44) | (default `size` 50) |
 | `FloorFilter` | `automaticSelectionMode`, `automaticSingleSiteSelectionDisabled`, `levelSelectorWidth` | `uiProperties` (colors, button size, which buttons show) |
+| `Bookmarks` | `onIsPresentedChange` (the Kotlin list isn't presented) | — |
+| `BuildingExplorer` | `onSelectionChange` (the Kotlin Toolkit doesn't report the selection) | — |
 | `FeatureFormView` | `editingButtons`; the close button shows only with `onDismiss` | `showFormActions`, `showCloseIcon` |
 | `PopupView` | the close button shows only with `onDismiss` | `showCloseIcon` |
 | `Authenticator` | `promptForUntrustedHosts` (the Kotlin Toolkit always asks) | `dismissAll()` on its ref |

@@ -13,7 +13,7 @@ import {
 
 import type { LocalSceneViewHandle, LocalSceneViewProps } from './ExpoArcgis.types';
 import ExtrasModule from './ExpoArcgisExtrasModule';
-import type { GeoViewRef, SceneRef } from './ExpoArcgisModule';
+import type { GeoViewRef, GraphicsOverlayRef, SceneRef } from './ExpoArcgisModule';
 import { GeoViewContext, useGeoModelFor, type GeoViewHost } from './contexts';
 import { sharedObjectId } from './utils/sharedObjectId';
 import { unhandledLoadError } from './utils/unhandledLoadError';
@@ -23,6 +23,8 @@ const warnLoadError = unhandledLoadError('LocalSceneView', 'onSceneLoadError');
 type NativeLocalSceneViewProps = LocalSceneViewProps & {
   /** The native scene handle (SharedObject), passed by reference as a view prop. */
   scene: SceneRef;
+  /** Graphics overlays declared as `<GraphicsOverlay>` children, passed by reference. */
+  graphicsOverlays: GraphicsOverlayRef[];
   /** UI other packages draw over the scene (expo-arcgis-toolkit), passed by reference. */
   accessories: InstanceType<SharedObject>[];
   /** The view for the views of other packages that bind to it (expo-arcgis-toolkit's panels). */
@@ -44,6 +46,9 @@ const NativeLocalSceneView = requireNativeView<NativeLocalSceneViewProps>(
  * `<SceneView>` (expo-arcgis-toolkit's building explorer). Other React children, such as buttons,
  * render above the scene where their layout puts them.
  *
+ * `<GraphicsOverlay>` children draw point graphics in dynamic rendering mode (ArcGIS 300.2): the
+ * SDK's local scene view doesn't draw lines, polygons or static-mode overlays yet.
+ *
  * ```tsx
  * <Scene portalItem={{ itemId: '<local web scene>' }}>
  *   <LocalSceneView style={{ flex: 1 }} />
@@ -58,16 +63,17 @@ export const LocalSceneView = forwardRef<
   // The native view exposes its async functions (`retryLoad`…) on its ref.
   const nativeRef = useRef<any>(null);
 
+  const [overlays, setOverlays] = useState<GraphicsOverlayRef[]>([]);
   const [accessories, setAccessories] = useState<InstanceType<SharedObject>[]>([]);
   // The view for packages built on expo-arcgis whose own views bind to it (`useGeoViewRef`).
   const geoView = useMemo(() => new ExtrasModule.GeoViewRef(), []);
   const host = useMemo<GeoViewHost>(
     () => ({
       geoView,
-      // The SDK's LocalSceneView (300.1) has no graphics, image or analysis overlays and no
-      // geometry editor: those children do nothing here.
-      add: () => {},
-      remove: () => {},
+      // ArcGIS 300.2 draws graphics overlays in a LocalSceneView (point graphics, dynamic mode).
+      add: (overlay) => setOverlays((prev) => (prev.includes(overlay) ? prev : [...prev, overlay])),
+      remove: (overlay) => setOverlays((prev) => prev.filter((o) => o !== overlay)),
+      // It has no image or analysis overlays and no geometry editor: those children do nothing.
       setGeometryEditor: () => {},
       addAnalysisOverlay: () => {},
       removeAnalysisOverlay: () => {},
@@ -93,6 +99,7 @@ export const LocalSceneView = forwardRef<
     <NativeLocalSceneView
       ref={nativeRef}
       scene={sharedObjectId(scene)}
+      graphicsOverlays={overlays.map(sharedObjectId)}
       accessories={accessories.map(sharedObjectId)}
       geoView={sharedObjectId(geoView)}
       {...props}

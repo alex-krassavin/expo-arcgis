@@ -17,6 +17,7 @@ import com.arcgismaps.geometry.Point
 import com.arcgismaps.geometry.SpatialReference
 import com.arcgismaps.mapping.ArcGISScene
 import com.arcgismaps.mapping.view.Camera
+import com.arcgismaps.mapping.view.GraphicsOverlay
 import com.arcgismaps.toolkit.geoviewcompose.LocalSceneView
 import com.arcgismaps.toolkit.geoviewcompose.LocalSceneViewProxy
 import com.arcgismaps.toolkit.geoviewcompose.MapViewProxy
@@ -49,6 +50,8 @@ class ExpoArcgisLocalSceneView(context: Context, appContext: AppContext) : Compo
   private val proxy = LocalSceneViewProxy()
 
   private var scene by mutableStateOf<ArcGISScene?>(null)
+  private var shownGraphicsOverlays by mutableStateOf<List<GraphicsOverlay>>(emptyList())
+  private var textFollowsSystemScale by mutableStateOf(true)
   /** The last camera from JS. Animated to once the view is composed: the prop can come first. */
   private var requestedCamera by mutableStateOf<Camera?>(null)
 
@@ -88,6 +91,8 @@ class ExpoArcgisLocalSceneView(context: Context, appContext: AppContext) : Compo
       scene = scene,
       modifier = Modifier.fillMaxSize(),
       localSceneViewProxy = proxy,
+      graphicsOverlays = shownGraphicsOverlays,
+      useSystemTextScale = textFollowsSystemScale,
       onCurrentViewpointCameraChanged = {
         currentCamera = it
         viewState.camera = it
@@ -118,6 +123,19 @@ class ExpoArcgisLocalSceneView(context: Context, appContext: AppContext) : Compo
         }
       },
     )
+  }
+
+  /**
+   * Receives the graphics overlays declared as `<GraphicsOverlay>` children of the
+   * `<LocalSceneView>` (ArcGIS 300.2: point graphics, in dynamic rendering mode).
+   */
+  fun setGraphicsOverlays(refs: List<GraphicsOverlayRef>) {
+    shownGraphicsOverlays = refs.map { it.overlay }
+  }
+
+  /** Android only: whether supported text the view draws follows the system font scale (ArcGIS 300.2). */
+  fun setUseSystemTextScale(value: Boolean) {
+    textFollowsSystemScale = value
   }
 
   /** Receives the native scene (by reference) from the `<Scene>` SharedObject. */

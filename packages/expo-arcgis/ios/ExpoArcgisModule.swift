@@ -169,6 +169,7 @@ public class ExpoArcgisModule: Module {
         ref.applyProps(props)
         return ref
       }
+      AsyncFunction("getStyleLayers") { (ref: VectorTiledLayerRef) in try await ref.getStyleLayers() }
       Function("applyProps") { (ref: VectorTiledLayerRef, changed: [String: Any]) in
         ref.applyProps(changed)
       }
@@ -625,6 +626,11 @@ public class ExpoArcgisModule: Module {
 
       Prop("camera") { (view: ExpoArcgisLocalSceneView, camera: [String: Any]?) in
         view.setCamera(camera)
+      }
+
+      // ArcGIS 300.2: a local scene view draws graphics overlays (point graphics, dynamic mode).
+      Prop("graphicsOverlays") { (view: ExpoArcgisLocalSceneView, refs: [GraphicsOverlayRef]) in
+        view.setGraphicsOverlays(refs)
       }
 
       Prop("accessories") { (view: ExpoArcgisLocalSceneView, refs: [SharedObject]) in

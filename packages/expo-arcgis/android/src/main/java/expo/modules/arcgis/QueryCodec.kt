@@ -159,17 +159,20 @@ internal fun serializeIdentifyResult(result: IdentifyLayerResult, appContext: Ap
 internal fun serializeVectorTileFeature(feature: VectorTileFeature): Map<String, Any?> = mapOf(
   "id" to feature.id,
   "styleLayerId" to feature.styleLayerId,
-  "styleLayerType" to when (feature.styleLayerType) {
-    VectorTileStyleLayerType.Background -> "background"
-    VectorTileStyleLayerType.Circle -> "circle"
-    VectorTileStyleLayerType.Fill -> "fill"
-    VectorTileStyleLayerType.Line -> "line"
-    else -> "symbol"
-  },
+  "styleLayerType" to feature.styleLayerType.jsName(),
   "attributes" to serializeAttributes(feature.attributes),
   // The SDK only returns geometry for point-based features; line and fill hits carry none.
   "geometry" to feature.geometry?.let { dictFromGeometry(it) },
 )
+
+/** Serialises a [VectorTileStyleLayerType] to the lowercase names used by the JS types. */
+internal fun VectorTileStyleLayerType.jsName(): String = when (this) {
+  VectorTileStyleLayerType.Background -> "background"
+  VectorTileStyleLayerType.Circle -> "circle"
+  VectorTileStyleLayerType.Fill -> "fill"
+  VectorTileStyleLayerType.Line -> "line"
+  else -> "symbol"
+}
 
 /** Evaluates each identified popup and flattens its fields into `{ title, fields: [{label, value}] }`. */
 internal suspend fun serializePopups(results: List<IdentifyLayerResult>, appContext: AppContext): List<Map<String, Any?>> {

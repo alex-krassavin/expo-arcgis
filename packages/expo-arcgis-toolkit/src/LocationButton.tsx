@@ -9,10 +9,15 @@ export type LocationButtonProps = {
   /** Where in the map view the button sits. @default 'topLeading' */
   alignment?: AccessoryAlignment;
   /**
-   * The auto-pan modes a tap cycles through while the location shows. With `'off'` among them, a
-   * long press stops the location display. @default the Toolkit's modes
+   * The auto-pan modes a tap cycles through while the location shows; a long press lists them.
+   * @default the Toolkit's modes
    */
   autoPanModes?: LocationDisplayAutoPanMode[];
+  /**
+   * Whether the long-press menu offers "Hide Location", which stops the location display. Turn it
+   * off when the location must stay on. ArcGIS Toolkit 300.2. @default true
+   */
+  allowsHidingLocationDisplay?: boolean;
 };
 
 /**
@@ -32,7 +37,15 @@ export function LocationButton(props: LocationButtonProps) {
   return availableOn('ios', '<LocationButton>') ? <LocationButtonAccessory {...props} /> : null;
 }
 
-function LocationButtonAccessory({ alignment = 'topLeading', autoPanModes }: LocationButtonProps) {
-  useAccessory(() => new ExpoArcgisToolkit.LocationButtonAccessory(), { alignment, autoPanModes });
+function LocationButtonAccessory({
+  alignment = 'topLeading',
+  autoPanModes,
+  allowsHidingLocationDisplay = true,
+}: LocationButtonProps) {
+  useAccessory(() => new ExpoArcgisToolkit.LocationButtonAccessory(), {
+    alignment,
+    autoPanModes,
+    allowsHidingLocationDisplay,
+  });
   return null;
 }

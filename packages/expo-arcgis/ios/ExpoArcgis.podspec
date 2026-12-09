@@ -13,16 +13,17 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
 
-  # ArcGIS Maps SDK for Swift (300.1.0) is distributed as a binary xcframework via
+  # ArcGIS Maps SDK for Swift (300.2.0) is distributed as a binary xcframework via
   # Swift Package Manager. `spm_dependency` (React Native 0.75+) wires the SPM product
   # into this pod target so the module's Swift code can `import ArcGIS`.
-  # Package: https://github.com/Esri/arcgis-maps-sdk-swift — requires Xcode 26 / iOS 18+
-  # (300.1 raised the package platform from .iOS(.v17) to .iOS(.v18)).
+  # Package: https://github.com/Esri/arcgis-maps-sdk-swift — requires Xcode 27 / iOS 18+
+  # (300.1 raised the package platform from .iOS(.v17) to .iOS(.v18); 300.2's manifest needs
+  # swift-tools 6.4, which only Xcode 27 has).
   spm_dependency(s,
     url: 'https://github.com/Esri/arcgis-maps-sdk-swift',
     requirement: {
       kind: 'exactVersion',
-      version: '300.1.0',
+      version: '300.2.0',
     },
     products: ['ArcGIS']
   )

@@ -177,10 +177,13 @@ final class LocationButtonAccessory: SharedObject, GeoViewAccessory, ObservableO
   @Published private(set) var alignment: Alignment = .topLeading
   /// Nil keeps the Toolkit's modes.
   @Published private(set) var autoPanModes: [LocationDisplay.AutoPanMode]?
+  /// Whether the button's context menu offers to hide the location display (Toolkit 300.2).
+  @Published private(set) var allowsHidingLocationDisplay = true
 
   func update(_ props: [String: Any]) {
     alignment = accessoryAlignment(props["alignment"], default: .topLeading)
     autoPanModes = (props["autoPanModes"] as? [String])?.map(autoPanMode)
+    allowsHidingLocationDisplay = props["allowsHidingLocationDisplay"] as? Bool ?? true
   }
 
   func body(in view: GeoViewState) -> AnyView {
@@ -195,11 +198,13 @@ private struct LocationButtonAccessoryView: View {
   var body: some View {
     // A `<SceneView>` has no location display.
     if let locationDisplay = view.locationDisplay {
+      let button = LocationButton(locationDisplay: locationDisplay)
+        .allowsHidingLocationDisplay(accessory.allowsHidingLocationDisplay)
       Group {
         if let modes = accessory.autoPanModes {
-          LocationButton(locationDisplay: locationDisplay).autoPanModes(modes)
+          button.autoPanModes(modes)
         } else {
-          LocationButton(locationDisplay: locationDisplay)
+          button
         }
       }
       .padding()

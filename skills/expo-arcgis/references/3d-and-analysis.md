@@ -100,9 +100,11 @@ layers, camera and lighting come from the item.
 ## `<LocalSceneView>`
 
 For a scene whose viewing mode is local: a local web scene, or `<Scene viewingMode="local">`.
-Props: `style`, `camera`, `onSceneLoaded`, `onSceneLoadError`, `onTap`. Its handle
-(`LocalSceneViewHandle`) has `retryLoad()`, `getCamera()` and `geoView`. The SDK's local scene
-view (300.1) has no graphics or analysis overlays and no identify, so those children do nothing.
+Props: `style`, `camera`, `onSceneLoaded`, `onSceneLoadError`, `onTap`, `useSystemTextScale`
+(Android). Its handle (`LocalSceneViewHandle`) has `retryLoad()`, `getCamera()` and `geoView`.
+Since ArcGIS 300.2 it draws `<GraphicsOverlay>` children: point graphics, in dynamic rendering
+mode. It has no analysis or image overlays, no geometry editor and no identify, so those
+children do nothing.
 
 ```tsx
 import { LocalSceneView, Scene } from 'expo-arcgis';
@@ -126,11 +128,12 @@ All take `LayerProps` (`opacity`, `visible`, `minScale`, `maxScale`) and attach 
 
 | Component | Props | Ref |
 |---|---|---|
-| `<SceneLayer>` | `url` (`.../SceneServer`, 3D objects or mesh), `labelsEnabled?` | none |
+| `<SceneLayer>` | `url` (`.../SceneServer`, 3D objects or mesh), `labelsEnabled?`, `labels?: LabelDefinition[]` (ArcGIS 300.2) | none |
 | `<IntegratedMeshLayer>` | `url` | |
 | `<PointCloudLayer>` | `url`, `altitudeOffset?`, `renderer?: PointCloudRenderer`, `filters?: PointCloudFilter[]` | `PointCloudLayerHandle`: `getAttributes()` |
 | `<Ogc3DTilesLayer>` | `url` | |
 | `<BuildingSceneLayer>` | `url` | |
+| `<GaussianSplatLayer>` | `portalItem` or `url` (ArcGIS 300.2). Draws in a `<LocalSceneView>` only. `GaussianSplatLayer.splatBudgetFactor` is the budget all splat layers share. | none |
 
 `<FeatureLayer>`, `<DynamicEntityLayer>` and the 2D layers also draw in a scene.
 

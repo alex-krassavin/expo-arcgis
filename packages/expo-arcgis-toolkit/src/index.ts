@@ -2,8 +2,8 @@
 //
 // Components drawn over a `<MapView>` / `<SceneView>` (place them inside it): Compass, Scalebar
 // (maps only), OverviewMap (iOS), LocationButton (iOS, maps only), FloorFilter.
-// Panels: BasemapGallery (anywhere inside the `<Map>`); Bookmarks (iOS), BuildingExplorer (iOS,
-// local scenes), Legend (Android), Search (iOS) and UtilityNetworkTrace, inside the view, or
+// Panels: BasemapGallery (anywhere inside the `<Map>`); Bookmarks, BuildingExplorer (local
+// scenes), Legend (Android), Search (iOS) and UtilityNetworkTrace, inside the view, or
 // anywhere with the view's ref as `geoView`.
 // FloatingPanel (iOS): React content in the Toolkit's panel, floating over the view it is placed in.
 // Authenticator: once, at the root of the app; it prompts when a challenge comes.

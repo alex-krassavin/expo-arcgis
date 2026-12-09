@@ -44,6 +44,7 @@ import com.arcgismaps.mapping.layers.DimensionLayer
 import com.arcgismaps.mapping.layers.FeatureCollectionLayer
 import com.arcgismaps.mapping.layers.FeatureLayer
 import com.arcgismaps.mapping.layers.SelectionMode
+import com.arcgismaps.mapping.layers.GaussianSplatLayer
 import com.arcgismaps.mapping.layers.GroupLayer
 import com.arcgismaps.mapping.layers.IntegratedMeshLayer
 import com.arcgismaps.mapping.layers.Layer
@@ -58,6 +59,7 @@ import com.arcgismaps.mapping.layers.WebTiledLayer
 import com.arcgismaps.mapping.layers.KmlLayer
 import com.arcgismaps.mapping.layers.WmsLayer
 import com.arcgismaps.mapping.layers.WmtsLayer
+import com.arcgismaps.mapping.layers.vectortiles.VectorTileStyleLayerFilterExpression
 import com.arcgismaps.mapping.kml.KmlContainer
 import com.arcgismaps.mapping.kml.KmlDataset
 import com.arcgismaps.mapping.kml.KmlNode
@@ -541,6 +543,8 @@ class FeatureLayerRef private constructor(
         layer.displayFilterDefinition = null
       }
     }
+    // ArcGIS 300.2: switch the filter off without losing it (a web map's `disableDisplayFilter`).
+    (changed["displayFilterEnabled"] as? Boolean)?.let { layer.displayFilterEnabled = it }
     if (changed.containsKey("scaleDisplayFilter")) {
       val entries = changed["scaleDisplayFilter"] as? List<*>
       if (!entries.isNullOrEmpty()) {
@@ -641,14 +645,76 @@ class SceneLayerRef(appContext: AppContext, url: String) : LayerRef(appContext) 
     // ArcGIS 300.1 turns labels on at load for any scene layer that carries them, so this is the
     // only way back to the pre-300.1 look.
     (changed["labelsEnabled"] as? Boolean)?.let { layer.labelsEnabled = it }
+    // ArcGIS 300.2 gave scene layers label definitions, as feature layers have.
+    if (changed.containsKey("labels")) {
+      layer.labelDefinitions.clear()
+      (changed["labels"] as? List<*>)?.forEach { label ->
+        (label as? Map<*, *>)?.let { layer.labelDefinitions.add(buildLabelDefinition(it)) }
+      }
+    }
   }
 }
 
-/** Operational vector tiled layer backed by a vector tile service URL. */
+/** Operational vector tiled layer backed by a vector tile service, style or TileJSON URL. */
 class VectorTiledLayerRef(appContext: AppContext, url: String) : LayerRef(appContext) {
   override val layer: ArcGISVectorTiledLayer = ArcGISVectorTiledLayer(url)
 
-  override fun applyProps(changed: Map<String, Any?>) = applyCommonProps(changed)
+  private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+  /** The style layers `styleLayers` changed last time, which go back to the style's look when dropped. */
+  private var editedStyleLayers = emptySet<String>()
+
+  override fun applyProps(changed: Map<String, Any?>) {
+    applyCommonProps(changed)
+    if (changed.containsKey("styleLayers")) {
+      val edits = (changed["styleLayers"] as? Map<*, *>).orEmpty()
+      // The style exists once the layer has loaded; until then there is nothing to edit.
+      scope.launch {
+        if (layer.load().isFailure) return@launch
+        applyStyleLayers(edits)
+      }
+    }
+  }
+
+  /** ArcGIS 300.2: edits the style's layers by id, in one batch update. */
+  private fun applyStyleLayers(edits: Map<*, *>) {
+    val style = layer.style ?: return
+    val byId = style.styleLayers.associateBy { it.id }
+    style.beginBatchUpdate()
+    // A style layer edited before and no longer listed goes back to the style's own look.
+    (editedStyleLayers - edits.keys.filterIsInstance<String>().toSet()).forEach { byId[it]?.reset() }
+    edits.forEach { (id, value) ->
+      val styleLayer = byId[id as? String] ?: return@forEach
+      val edit = value as? Map<*, *> ?: return@forEach
+      styleLayer.reset()
+      (edit["visible"] as? Boolean)?.let { styleLayer.layoutProperties.isVisible = it }
+      if (edit.containsKey("filterExpression")) {
+        val expression = edit["filterExpression"] as? String
+        if (expression == null) {
+          styleLayer.filterExpression = null
+        } else {
+          VectorTileStyleLayerFilterExpression.createOrNull(expression)?.let { styleLayer.filterExpression = it }
+        }
+      }
+    }
+    style.commitBatchUpdate()
+    editedStyleLayers = edits.keys.filterIsInstance<String>().toSet()
+  }
+
+  /** The layers of the style, in drawing order; loads the layer first. */
+  suspend fun getStyleLayers(): List<Map<String, Any?>> {
+    layer.load().getOrThrow()
+    return layer.style?.styleLayers.orEmpty().map { styleLayer ->
+      mapOf(
+        "id" to styleLayer.id,
+        "type" to styleLayer.type.jsName(),
+        "sourceName" to styleLayer.sourceName,
+        "sourceLayerName" to styleLayer.sourceLayerName,
+        "visible" to styleLayer.layoutProperties.isVisible,
+        "filterExpression" to styleLayer.filterExpression?.expression,
+        "isModified" to styleLayer.isModified,
+      )
+    }
+  }
 }
 
 /** Operational 3D integrated mesh layer backed by a scene service URL. */
@@ -894,7 +960,22 @@ class BuildingSceneLayerRef(appContext: AppContext, url: String) : LayerRef(appC
 
 /** Operational oriented imagery layer (photos with position/orientation) from a feature service URL. */
 class OrientedImageryLayerRef(appContext: AppContext, url: String) : LayerRef(appContext) {
-  override val layer: Layer = OrientedImageryLayer(url)
+  override val layer: OrientedImageryLayer = OrientedImageryLayer(url)
+  override fun applyProps(changed: Map<String, Any?>) = applyCommonProps(changed)
+
+  /** Image search, sequences and footprints (ArcGIS 300.2). */
+  internal val imagery = OrientedImagery(appContext, layer)
+}
+
+/**
+ * Operational Gaussian splat layer (ArcGIS 300.2) from a scene service layer URL or a portal item.
+ * Its splat budget is shared by every such layer: [GaussianSplatLayer.splatBudgetFactor].
+ */
+class GaussianSplatLayerRef(appContext: AppContext, props: Map<String, Any?>) : LayerRef(appContext) {
+  override val layer: Layer = (props["url"] as? String)?.let { GaussianSplatLayer(it) }
+    ?: portalItemFromDict(props["portalItem"])?.let { GaussianSplatLayer(it) }
+    ?: throw IllegalArgumentException("<GaussianSplatLayer> needs a url or a portalItem.")
+
   override fun applyProps(changed: Map<String, Any?>) = applyCommonProps(changed)
 }
 

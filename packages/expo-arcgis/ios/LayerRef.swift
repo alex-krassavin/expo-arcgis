@@ -477,6 +477,10 @@ public final class FeatureLayerRef: LayerRef {
         featureLayer.displayFilterDefinition = nil
       }
     }
+    // ArcGIS 300.2: switch the filter off without losing it (a web map's `disableDisplayFilter`).
+    if let enabled = changed["displayFilterEnabled"] as? Bool {
+      featureLayer.displayFilterIsEnabled = enabled
+    }
     if changed.keys.contains("scaleDisplayFilter") {
       if let entries = changed["scaleDisplayFilter"] as? [Any], !entries.isEmpty {
         let scaleFilters: [ScaleRangeDisplayFilter] = entries.compactMap { entry in
@@ -649,13 +653,77 @@ public final class SceneLayerRef: LayerRef {
     if let labelsEnabled = changed["labelsEnabled"] as? Bool {
       sceneLayer.labelsAreEnabled = labelsEnabled
     }
+    // ArcGIS 300.2 gave scene layers label definitions, as feature layers have.
+    if changed.keys.contains("labels") {
+      sceneLayer.removeAllLabelDefinitions()
+      for case let labelDict as [String: Any] in (changed["labels"] as? [Any] ?? []) {
+        sceneLayer.addLabelDefinition(buildLabelDefinition(labelDict))
+      }
+    }
   }
 }
 
-/// Operational vector tiled layer backed by a vector tile service URL.
+/// Operational vector tiled layer backed by a vector tile service, style or TileJSON URL.
 public final class VectorTiledLayerRef: LayerRef {
+  private let vectorTiledLayer: ArcGISVectorTiledLayer
+  /// The style layers `styleLayers` changed last time, which go back to the style's look when dropped.
+  private var editedStyleLayers = Set<String>()
+
   init(url: String) {
-    super.init(layer: ArcGISVectorTiledLayer(url: URL(string: url)!))
+    let layer = ArcGISVectorTiledLayer(url: URL(string: url)!)
+    vectorTiledLayer = layer
+    super.init(layer: layer)
+  }
+
+  override func applyProps(_ changed: [String: Any]) {
+    super.applyProps(changed)
+    if changed.keys.contains("styleLayers") {
+      let edits = changed["styleLayers"] as? [String: Any] ?? [:]
+      // The style exists once the layer has loaded; until then there is nothing to edit.
+      Task { @MainActor [weak self] in
+        guard let self, (try? await self.vectorTiledLayer.load()) != nil else { return }
+        self.applyStyleLayers(edits)
+      }
+    }
+  }
+
+  /// ArcGIS 300.2: edits the style's layers by id, in one batch update.
+  private func applyStyleLayers(_ edits: [String: Any]) {
+    guard let style = vectorTiledLayer.style else { return }
+    let byId = Dictionary(style.styleLayers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    style.beginBatchUpdate()
+    // A style layer edited before and no longer listed goes back to the style's own look.
+    for id in editedStyleLayers.subtracting(edits.keys) { byId[id]?.reset() }
+    for (id, value) in edits {
+      guard let styleLayer = byId[id], let edit = value as? [String: Any] else { continue }
+      styleLayer.reset()
+      if let visible = edit["visible"] as? Bool { styleLayer.layoutProperties.isVisible = visible }
+      if edit.keys.contains("filterExpression") {
+        if let expression = edit["filterExpression"] as? String {
+          if let filter = try? VectorTileStyleLayer.FilterExpression(expression) { styleLayer.filterExpression = filter }
+        } else {
+          styleLayer.filterExpression = nil
+        }
+      }
+    }
+    style.commitBatchUpdate()
+    editedStyleLayers = Set(edits.keys)
+  }
+
+  /// The layers of the style, in drawing order; loads the layer first.
+  func getStyleLayers() async throws -> [[String: Any]] {
+    try await vectorTiledLayer.load()
+    return (vectorTiledLayer.style?.styleLayers ?? []).map { styleLayer in
+      [
+        "id": styleLayer.id,
+        "type": jsName(styleLayer.type),
+        "sourceName": styleLayer.sourceName,
+        "sourceLayerName": styleLayer.sourceLayerName,
+        "visible": styleLayer.layoutProperties.isVisible,
+        "filterExpression": styleLayer.filterExpression?.expression as Any,
+        "isModified": styleLayer.isModified,
+      ]
+    }
   }
 }
 
@@ -911,7 +979,28 @@ public final class BuildingSceneLayerRef: LayerRef {
 
 /// Operational oriented imagery layer (photos with position/orientation) from a feature service URL.
 public final class OrientedImageryLayerRef: LayerRef {
-  init(url: String) { super.init(layer: OrientedImageryLayer(url: URL(string: url)!)) }
+  /// Image search, sequences and footprints (ArcGIS 300.2).
+  let imagery: OrientedImagery
+
+  init(url: String) {
+    let layer = OrientedImageryLayer(url: URL(string: url)!)
+    imagery = OrientedImagery(layer: layer)
+    super.init(layer: layer)
+  }
+}
+
+/// Operational Gaussian splat layer (ArcGIS 300.2) from a scene service layer URL or a portal item.
+/// Its splat budget is shared by every such layer: `GaussianSplatLayer.splatBudgetFactor`.
+public final class GaussianSplatLayerRef: LayerRef {
+  init(props: [String: Any]) throws {
+    if let url = (props["url"] as? String).flatMap(URL.init(string:)) {
+      super.init(layer: GaussianSplatLayer(url: url))
+    } else if let item = portalItemFromDict(props["portalItem"]) {
+      super.init(layer: GaussianSplatLayer(item: item))
+    } else {
+      throw Exception(name: "InvalidGaussianSplatLayer", description: "<GaussianSplatLayer> needs a url or a portalItem.")
+    }
+  }
 }
 
 /// Operational subtype feature layer (one sublayer per subtype) from a feature service URL.

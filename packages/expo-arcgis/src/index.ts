@@ -16,6 +16,7 @@ export type {
   GeoViewRef,
   FeatureRef,
   PopupRef,
+  OrientedImageRef,
   ImageOverlayRef,
   ExpoArcgisModule,
   GeometryEditorEvents,
@@ -23,6 +24,8 @@ export type {
   RasterLayerRef,
   PointCloudLayerRef,
   KmlLayerRef,
+  VectorTiledLayerRef,
+  OrientedImageryLayerRef,
   DynamicEntityLayerRef,
   ViewshedRef,
   LineOfSightRef,
@@ -80,6 +83,7 @@ export {
   DimensionLayer,
   BuildingSceneLayer,
   OrientedImageryLayer,
+  GaussianSplatLayer,
   SubtypeFeatureLayer,
 } from './layers';
 export { GeoPackageLayer } from './layers';

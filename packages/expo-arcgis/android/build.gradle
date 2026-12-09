@@ -20,7 +20,7 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 group = 'expo.modules.arcgis'
 version = '0.1.0'
 
-// ArcGIS Maps SDK for Kotlin (300.1.0) is published to Esri's Maven repository.
+// ArcGIS Maps SDK for Kotlin (300.2.0) is published to Esri's Maven repository.
 // The consuming app must expose this repository as well — the config plugin adds it to
 // the app's allprojects.repositories so dependency resolution succeeds during the app build.
 repositories {
@@ -43,7 +43,7 @@ android {
   }
 }
 
-// ArcGIS Maps SDK 300.1 and its Toolkit are built with Kotlin 2.3. Allow this module to read their
+// ArcGIS Maps SDK 300.2 and its Toolkit are built with Kotlin 2.4. Allow this module to read their
 // newer metadata even when the app's Kotlin compiler is older (Expo SDK 56 and 57 ship Kotlin 2.1.20).
 // Set on the compile tasks rather than through `android { kotlinOptions }`: that block is deprecated,
 // and AGP 9's built-in Kotlin — which Expo SDK 58 still opts out of — doesn't provide it at all.
@@ -53,12 +53,12 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
 
 dependencies {
   // ArcGIS Maps SDK for Kotlin — core MapView/GeoView, basemaps, layers, graphics.
-  // Requires the consuming app to set minSdk >= 28 and compileSdk >= 37 (config plugin).
-  implementation 'com.esri:arcgis-maps-kotlin:300.1.0'
+  // Requires the consuming app to set minSdk >= 29 and compileSdk >= 37 (config plugin).
+  implementation 'com.esri:arcgis-maps-kotlin:300.2.0'
 
   // The Toolkit's Compose MapView/SceneView, released in step with the SDK (same BOM version). They
   // are what the Swift SDK's SwiftUI MapView/SceneView are on iOS: a declarative view with a proxy.
-  implementation platform('com.esri:arcgis-maps-kotlin-toolkit-bom:300.1.0')
+  implementation platform('com.esri:arcgis-maps-kotlin-toolkit-bom:300.2.0')
   implementation 'com.esri:arcgis-maps-kotlin-toolkit-geoview-compose'
 
   implementation platform('androidx.compose:compose-bom:2026.04.01')

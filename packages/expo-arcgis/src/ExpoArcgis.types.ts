@@ -1,7 +1,15 @@
 import type { SharedObject } from 'expo-modules-core';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import type { FeatureRef, GeoViewRef, GraphicRef, JobRef, MapRef, PopupRef } from './ExpoArcgisModule';
+import type {
+  FeatureRef,
+  GeoViewRef,
+  GraphicRef,
+  JobRef,
+  MapRef,
+  OrientedImageRef,
+  PopupRef,
+} from './ExpoArcgisModule';
 
 /**
  * Esri basemap styles available out of the box. These map to the native
@@ -152,6 +160,11 @@ export type InsetsViewpointAdjustment = 'none' | 'preserve-center';
 
 export type MapViewProps = {
   style?: StyleProp<ViewStyle>;
+  /**
+   * Whether text the view draws, such as labels, follows the system font size (ArcGIS 300.2).
+   * Android only: on iOS the SDK has no such setting. @default true
+   */
+  useSystemTextScale?: boolean;
   /**
    * The map to show instead of the nearest `<Map>`'s: one a component hands out, such as an offline
    * map area from expo-arcgis-toolkit's `<OfflineMapAreas>`. Without a `<Map>` around the view, it is
@@ -349,6 +362,12 @@ export type FeatureLayerProps = LayerProps & {
    * Set to `null` or omit to clear the filter and show all features.
    */
   displayFilter?: { whereClause: string; name?: string } | null;
+  /**
+   * Whether the layer's display filter (`displayFilter`, `scaleDisplayFilter`, or one a web map
+   * authored) applies (ArcGIS 300.2). `false` shows every feature but keeps the filter, so `true`
+   * brings it back. A web map's `disableDisplayFilter` sets it to `false`. @default true
+   */
+  displayFilterEnabled?: boolean;
   /**
    * Activates different where-clause filters at different map scales — client-side, no server
    * round-trip. Each entry covers a `[minScale, maxScale]` range; `0` means unbounded.
@@ -630,6 +649,11 @@ export type MapViewHandle = {
 /** Props for `<LocalSceneView>`, the view for a local scene. */
 export type LocalSceneViewProps = {
   style?: StyleProp<ViewStyle>;
+  /**
+   * Whether text the view draws, such as labels, follows the system font size (ArcGIS 300.2).
+   * Android only: on iOS the SDK has no such setting. @default true
+   */
+  useSystemTextScale?: boolean;
   /** Animates the view to this 3D camera whenever the value changes (runtime camera control). */
   camera?: Camera;
   /** Called once the scene has finished loading successfully. */
@@ -1094,6 +1118,11 @@ export type SceneLayerProps = LayerProps & {
    * enables them on load, where earlier versions left them off — pass `false` to keep them hidden.
    */
   labelsEnabled?: boolean;
+  /**
+   * Label rules for the layer's features (ArcGIS 300.2), as on a `<FeatureLayer>`. They replace the
+   * service's own; omit to keep those. A `<LocalSceneView>` labels point and 3D object scene layers.
+   */
+  labels?: LabelDefinition[];
 };
 
 /** Compression used for a raster's pyramid overviews. Mirrors `RasterPyramidCompressionType`. */
@@ -1155,7 +1184,71 @@ export type RasterLayerHandle = {
 };
 
 /** Props for a `<VectorTileLayer>` — mirror the native `ArcGISVectorTiledLayer`. */
-export type VectorTileLayerProps = LayerProps & { url: string };
+export type VectorTileLayerProps = LayerProps & {
+  /** URL of the vector tile service, a style, or (ArcGIS 300.2) a TileJSON document. */
+  url: string;
+  /**
+   * Edits to the style's layers, by style layer id (ArcGIS 300.2): show or hide one, or filter its
+   * features with a style expression such as `["all", [">=", "MED_AGE", 35], ["<=", "MED_AGE", 45]]`.
+   * They apply together, in one batch update, once the layer has loaded. A style layer left out (or
+   * dropped from the object later) goes back to the style's own look. The ids are in
+   * `getStyleLayers()`.
+   *
+   * ```tsx
+   * <VectorTileLayer url={url} styleLayers={{ 'Water area': { visible: false } }} />
+   * ```
+   */
+  styleLayers?: Record<string, VectorTileStyleLayerChange>;
+};
+
+/** Changes to one style layer of a `<VectorTileLayer>` (ArcGIS 300.2). */
+export type VectorTileStyleLayerChange = {
+  /** Whether the style layer draws. Omit to keep the style's own visibility. */
+  visible?: boolean;
+  /**
+   * A style filter expression (the Mapbox style `filter` syntax, as a JSON string), which only the
+   * features it matches pass. `null` removes the style's own filter; omit to keep it. An expression
+   * the SDK can't parse leaves the filter as it was.
+   */
+  filterExpression?: string | null;
+};
+
+/** One layer of a vector tile layer's style. Mirrors `VectorTileStyleLayer` (ArcGIS 300.2). */
+export type VectorTileStyleLayer = {
+  /** The style layer's id, the key of `styleLayers`. */
+  id: string;
+  /** Which kind of style layer it is. */
+  type: VectorTileStyleLayerType;
+  /** The name of the tile source it draws from. */
+  sourceName: string;
+  /** The layer of the tile source it draws. */
+  sourceLayerName: string;
+  /** Whether it draws (its layout `visibility`). */
+  visible: boolean;
+  /** Its filter expression, or `null` when it has none. */
+  filterExpression: string | null;
+  /** Whether it differs from the style as loaded. */
+  isModified: boolean;
+};
+
+/** Imperative handle for a `<VectorTileLayer>` (via `ref`). */
+export type VectorTileLayerHandle = {
+  /** The layers of the layer's style, in drawing order (ArcGIS 300.2). Loads the layer first. */
+  getStyleLayers(): Promise<VectorTileStyleLayer[]>;
+};
+
+/**
+ * Props for a `<GaussianSplatLayer>` (3D, ArcGIS 300.2 on mobile): a layer of Gaussian splats,
+ * which draws a captured scene (a photogrammetry or drone capture) as millions of soft,
+ * view-dependent points. It draws in a `<LocalSceneView>` only. Mirrors the native
+ * `GaussianSplatLayer`. Set `url` or `portalItem`; both are read once, when the layer is made.
+ */
+export type GaussianSplatLayerProps = LayerProps & {
+  /** The Gaussian splat layer's service URL. */
+  url?: string;
+  /** A portal item of a Gaussian splat layer, used when `url` isn't set. */
+  portalItem?: PortalItem;
+};
 
 /** Props for an `<IntegratedMeshLayer>` (3D) — mirror the native `IntegratedMeshLayer`. */
 export type IntegratedMeshLayerProps = LayerProps & { url: string };
@@ -1357,6 +1450,80 @@ export type BuildingSceneLayerProps = LayerProps & { url: string };
 
 /** Oriented imagery layer (photos with position/orientation) from a feature service URL. */
 export type OrientedImageryLayerProps = LayerProps & { url: string };
+
+/** How an oriented image was captured. Mirrors `OrientedImage.Kind` / `OrientedImageType`. */
+export type OrientedImageType =
+  | 'aerial-360-video'
+  | 'aerial-frame-video'
+  | 'horizontal'
+  | 'image-360'
+  | 'inspection'
+  | 'nadir'
+  | 'oblique'
+  | 'terrestrial-360-video'
+  | 'terrestrial-frame-video';
+
+/**
+ * One image of an `<OrientedImageryLayer>` (ArcGIS 300.2): a photo or a panorama, with where its
+ * camera was. Mirrors the native `OrientedImage`.
+ */
+export type OrientedImage = {
+  /** How the image was captured, or `null` when the layer doesn't say. */
+  type: OrientedImageType | null;
+  /** The URL of the image file, or `null` when there is none. */
+  dataUrl: string | null;
+  /** Where the camera was, in WGS84. */
+  geometry: Geometry | null;
+  /** The image's attributes: its camera's heading, pitch, field of view, capture time and so on. */
+  attributes: Record<string, unknown>;
+  /** The native image, for `getAdjacentImage`, footprints and coordinate conversion. */
+  ref: OrientedImageRef;
+};
+
+/** What `searchImages` returns. Mirrors `OrientedImageSearchParameters`. */
+export type OrientedImageSearchParameters = {
+  /** At most this many images, the most suitable first. @default the SDK's (all of them) */
+  maxResults?: number;
+  /** Leaves out images whose camera height doesn't suit the location. @default the SDK's */
+  applyHeightFilter?: boolean;
+};
+
+/**
+ * The ground an oriented image covers, drawn by the layer (ArcGIS 300.2). Mirrors
+ * `OrientedImageFootprint`. Without `view` or `imageCoordinates` it covers the whole image.
+ */
+export type OrientedImageFootprint = {
+  /** The image, from an `OrientedImage`'s `ref`. */
+  image: OrientedImageRef;
+  /** The fill color, `#RRGGBB` or `#RRGGBBAA`. @default the SDK's */
+  fillColor?: string;
+  /** The outline color, `#RRGGBB` or `#RRGGBBAA`. @default the SDK's */
+  outlineColor?: string;
+  /** The part of a panorama in view, in degrees: the footprint covers just that part. */
+  view?: { yaw: number; pitch: number; horizontalFieldOfView: number; verticalFieldOfView: number };
+  /** A region of the image, as pixel coordinates of its corners: the footprint covers just that. */
+  imageCoordinates?: { x: number; y: number }[];
+};
+
+/** Imperative handle for an `<OrientedImageryLayer>` (via `ref`). All of it is ArcGIS 300.2. */
+export type OrientedImageryLayerHandle = {
+  /** The images that show a location, the most suitable first. */
+  searchImages(
+    location: Point,
+    parameters?: OrientedImageSearchParameters
+  ): Promise<OrientedImage[]>;
+  /** The image of one of the layer's features (an identified feature's `ref`). */
+  getImageForFeature(feature: FeatureRef): Promise<OrientedImage>;
+  /**
+   * The next or previous image along the path the images were captured on. Rejects when the layer
+   * has no sequence (see `supportsSequentialNavigation`) or there is no image that way.
+   */
+  getAdjacentImage(image: OrientedImageRef, step: 'next' | 'previous'): Promise<OrientedImage>;
+  /** Whether the images form a sequence that `getAdjacentImage` walks. Loads the layer first. */
+  supportsSequentialNavigation(): Promise<boolean>;
+  /** Replaces the footprints the layer draws; an empty list clears them. */
+  setVisibleFootprints(footprints: OrientedImageFootprint[]): Promise<void>;
+};
 
 /** Subtype feature layer (one sublayer per subtype) from a feature service URL. */
 export type SubtypeFeatureLayerProps = LayerProps & { url: string };
@@ -3079,6 +3246,11 @@ export type CameraController =
 /** Props for the `<SceneView>` host component. */
 export type SceneViewProps = {
   style?: StyleProp<ViewStyle>;
+  /**
+   * Whether text the view draws, such as labels, follows the system font size (ArcGIS 300.2).
+   * Android only: on iOS the SDK has no such setting. @default true
+   */
+  useSystemTextScale?: boolean;
   /** Animates the view to this 3D camera whenever the value changes (runtime camera control). */
   camera?: Camera;
   /**

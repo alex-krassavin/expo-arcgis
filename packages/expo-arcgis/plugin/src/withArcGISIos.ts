@@ -9,7 +9,7 @@ import {
 
 import { ArcGISPluginProps } from './types';
 
-/** ArcGIS Maps SDK for Swift 300.1 requires iOS 18.0+ (300.0 required 17.0). */
+/** ArcGIS Maps SDK for Swift 300.1 and 300.2 require iOS 18.0+ (300.0 required 17.0). */
 const REQUIRED_IOS_DEPLOYMENT_TARGET = '18.0';
 
 export const withArcGISIos: ConfigPlugin<ArcGISPluginProps> = (config, props) => {

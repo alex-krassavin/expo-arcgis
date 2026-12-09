@@ -30,6 +30,11 @@ import type {
   KmlLayerProps,
   KmlNodeInfo,
   OgcFeatureLayerProps,
+  OrientedImage,
+  OrientedImageFootprint,
+  OrientedImageSearchParameters,
+  Point,
+  VectorTileStyleLayer,
   WfsLayerProps,
   MapImageLayerProps,
   MapProps,
@@ -82,6 +87,20 @@ export declare class RasterLayerRef extends LayerRef {
 /** Reference to a native `PointCloudLayer` — a `LayerRef` plus attribute inspection (mirrors `PointCloudLayerHandle`). */
 export declare class PointCloudLayerRef extends LayerRef {
   getAttributes(): Promise<PointCloudAttribute[]>;
+}
+
+/** Reference to a native `ArcGISVectorTiledLayer` — a `LayerRef` plus its style's layers (mirrors `VectorTileLayerHandle`). */
+export declare class VectorTiledLayerRef extends LayerRef {
+  getStyleLayers(): Promise<VectorTileStyleLayer[]>;
+}
+
+/** Reference to a native `OrientedImageryLayer` — a `LayerRef` plus image search (mirrors `OrientedImageryLayerHandle`). */
+export declare class OrientedImageryLayerRef extends LayerRef {
+  searchImages(location: Point, parameters?: OrientedImageSearchParameters): Promise<OrientedImage[]>;
+  getImageForFeature(feature: FeatureRef): Promise<OrientedImage>;
+  getAdjacentImage(image: OrientedImageRef, step: 'next' | 'previous'): Promise<OrientedImage>;
+  supportsSequentialNavigation(): Promise<boolean>;
+  setVisibleFootprints(footprints: OrientedImageFootprint[]): Promise<void>;
 }
 
 /** Reference to a native `KmlLayer` — a `LayerRef` plus `getNodes` and tour controls (mirrors `KmlLayerHandle`). */
@@ -230,6 +249,20 @@ export declare class FeatureRef extends SharedObject {
    * `getServiceGeodatabase()` after editing the feature. `null` when it isn't a feature layer's.
    */
   getLayer(): Promise<FeatureLayerRef | null>;
+}
+
+/**
+ * An oriented image by reference: `ref` on each `OrientedImage` an `<OrientedImageryLayer>` hands
+ * out (ArcGIS 300.2). It converts between the image's pixels and the places they show.
+ */
+export declare class OrientedImageRef extends SharedObject {
+  /**
+   * The place a pixel of the image shows, in WGS84, worked out from the camera and the ground's
+   * elevation. Rejects when the pixel shows no ground (the sky, say).
+   */
+  imageToLocation(imageCoordinate: { x: number; y: number }): Promise<Point>;
+  /** The pixel of the image that shows a location. */
+  locationToImage(location: Point): Promise<{ x: number; y: number }>;
 }
 
 /**
@@ -429,7 +462,7 @@ export declare class ExpoArcgisModule extends NativeModule {
   TiledLayerRef: new (props: TileLayerProps) => LayerRef;
   MapImageLayerRef: new (props: MapImageLayerProps) => LayerRef;
   SceneLayerRef: new (props: SceneLayerProps) => LayerRef;
-  VectorTiledLayerRef: new (props: VectorTileLayerProps) => LayerRef;
+  VectorTiledLayerRef: new (props: VectorTileLayerProps) => VectorTiledLayerRef;
   IntegratedMeshLayerRef: new (props: IntegratedMeshLayerProps) => LayerRef;
   PointCloudLayerRef: new (props: PointCloudLayerProps) => PointCloudLayerRef;
   Ogc3DTilesLayerRef: new (props: Ogc3DTilesLayerProps) => LayerRef;

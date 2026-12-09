@@ -19,10 +19,11 @@ To show something else on the platform that lacks a component, branch on `Platfo
 | Component | iOS | Android |
 |---|:-:|:-:|
 | `Compass`, `Scalebar`, `FloorFilter`, `BasemapGallery` | ✓ | ✓ |
+| `Bookmarks`, `BuildingExplorer` (Android since ArcGIS 300.2) | ✓ | ✓ |
 | `PopupView`, `FeatureFormView`, `UtilityNetworkTrace`, `OfflineMapAreas` | ✓ | ✓ |
 | `Authenticator` | ✓ | ✓ |
 | `TableTopSceneView`, `FlyoverSceneView`, `WorldScaleSceneView` | ✓ | ✓ |
-| `OverviewMap`, `LocationButton`, `Bookmarks`, `Search`, `BuildingExplorer`, `FloatingPanel` | ✓ | — |
+| `OverviewMap`, `LocationButton`, `Search`, `FloatingPanel` | ✓ | — |
 | `jobManager` (its functions do nothing on Android) | ✓ | — |
 | `Legend` | — | ✓ |
 
@@ -33,6 +34,8 @@ The Toolkits configure some components differently. Each setting keeps its own p
 | Component | iOS only | Android only |
 |---|---|---|
 | `FloorFilter` | `automaticSelectionMode`, `automaticSingleSiteSelectionDisabled`, `levelSelectorWidth` | `uiProperties` (colors, button size, which buttons show) |
+| `Bookmarks` | `onIsPresentedChange` (the Kotlin list isn't presented) | — |
+| `BuildingExplorer` | `onSelectionChange` (the Kotlin Toolkit doesn't report the selection) | — |
 | `FeatureFormView` | `editingButtons` | `showFormActions`, `showCloseIcon` |
 | `PopupView` | — | `showCloseIcon` |
 | `Authenticator` | `promptForUntrustedHosts` (the Kotlin Toolkit always asks) | `dismissAll()` on its ref |
@@ -49,6 +52,7 @@ Android's.
 |---|---|---|
 | `<Callout>` | — | `leaderPosition`, `colors`, `shapes`: the Kotlin Toolkit's callout styling. The Swift SDK's callout has the system's look, and places its leader itself. |
 | `enablePersistentCredentialStore` | `access`, `synchronizesWithiCloud`: the keychain's options | — |
+| `<MapView>`, `<SceneView>`, `<LocalSceneView>` | — | `useSystemTextScale`: whether the text the view draws follows the system font size. SwiftUI views follow Dynamic Type themselves. |
 
 ## Setting up the app
 
@@ -63,4 +67,4 @@ Android's.
 - **Augmented reality.** iOS uses ARKit and Android uses ARCore. The config plugin's `ar` option
   makes ARCore optional by default, or required.
 
-The minimum versions (iOS 18, Android API 28) are in [Getting started](/guides/getting-started/#requirements).
+The minimum versions (iOS 18, Android API 29) are in [Getting started](/guides/getting-started/#requirements).

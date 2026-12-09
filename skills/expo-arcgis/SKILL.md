@@ -7,7 +7,7 @@ compatibility: Expo SDK 56-58 (New Architecture) development builds on iOS 18+ a
 
 # expo-arcgis
 
-`expo-arcgis` renders the native ArcGIS Maps SDK (300.1) from React. The API mirrors the SDK's
+`expo-arcgis` renders the native ArcGIS Maps SDK (300.2) from React. The API mirrors the SDK's
 object model, one component per SDK class: a `<Map>` model shown by a `<MapView>`, a `<Scene>`
 shown by a `<SceneView>`. Layers and graphics are children. Runtime operations go through refs.
 Service calls that need no view are plain namespaces.
@@ -27,8 +27,8 @@ Service calls that need no view are plain namespaces.
    (written into the native project at prebuild), or set it at runtime with
    `<MapSettings config={{ apiKey: process.env.EXPO_PUBLIC_ARCGIS_API_KEY }}>` once near the app
    root, or with `ExpoArcgis.setApiKey(key)`.
-4. **Minimums.** Expo SDK 56, 57 or 58 (New Architecture), iOS 18.0+ built with Xcode 26 or 27,
-   Android API 28+ with compileSdk 37. On Xcode 27, Expo SDK 56 needs 56.0.23 or later.
+4. **Minimums.** Expo SDK 56, 57 or 58 (New Architecture), iOS 18.0+ built with Xcode 27,
+   Android API 29+ with compileSdk 37. On Xcode 27, Expo SDK 56 needs 56.0.23 or later.
 
 Setup details, plugin options and fixes for build and runtime errors are in
 [references/setup.md](references/setup.md).

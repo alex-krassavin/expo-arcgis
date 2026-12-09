@@ -526,7 +526,7 @@ export class ExpoArcgisModule extends NativeModule {
     // (undocumented)
     TiledLayerRef: new (props: TileLayerProps) => LayerRef;
     // (undocumented)
-    VectorTiledLayerRef: new (props: VectorTileLayerProps) => LayerRef;
+    VectorTiledLayerRef: new (props: VectorTileLayerProps) => VectorTiledLayerRef;
     // (undocumented)
     ViewshedRef: new (props: ViewshedProps) => ViewshedRef;
     // (undocumented)
@@ -589,6 +589,7 @@ displayFilter?: {
 whereClause: string;
 name?: string;
 } | null;
+displayFilterEnabled?: boolean;
 scaleDisplayFilter?: {
 minScale?: number;
 maxScale?: number;
@@ -648,6 +649,7 @@ export type FeatureLayerProps = LayerProps & {
         whereClause: string;
         name?: string;
     } | null;
+    displayFilterEnabled?: boolean;
     scaleDisplayFilter?: {
         minScale?: number;
         maxScale?: number;
@@ -731,6 +733,19 @@ export type FeatureTableSource = {
 export type FeatureTemplate = {
     name: string;
     prototypeAttributes: Record<string, unknown>;
+};
+
+// Warning: (ae-forgotten-export) The symbol "GaussianSplatLayerComponent" needs to be exported by the entry point index.d.ts
+//
+// @public
+export const GaussianSplatLayer: typeof GaussianSplatLayerComponent & {
+    splatBudgetFactor: number;
+};
+
+// @public
+export type GaussianSplatLayerProps = LayerProps & {
+    url?: string;
+    portalItem?: PortalItem;
 };
 
 // @public
@@ -1284,6 +1299,7 @@ export type LocalSceneViewHandle = {
 // @public
 export type LocalSceneViewProps = {
     style?: StyleProp<ViewStyle>;
+    useSystemTextScale?: boolean;
     camera?: Camera;
     onSceneLoaded?: (event: {
         nativeEvent: MapLoadedEventPayload;
@@ -1433,6 +1449,7 @@ export type MapViewInsets = {
 // @public (undocumented)
 export type MapViewProps = {
     style?: StyleProp<ViewStyle>;
+    useSystemTextScale?: boolean;
     map?: MapRef | null;
     contentInsets?: MapViewInsets;
     insetsViewpointAdjustment?: InsetsViewpointAdjustment;
@@ -1583,14 +1600,84 @@ export type OrderByField = {
 };
 
 // @public
+export type OrientedImage = {
+    type: OrientedImageType | null;
+    dataUrl: string | null;
+    geometry: Geometry | null;
+    attributes: Record<string, unknown>;
+    ref: OrientedImageRef;
+};
+
+// @public
+export type OrientedImageFootprint = {
+    image: OrientedImageRef;
+    fillColor?: string;
+    outlineColor?: string;
+    view?: {
+        yaw: number;
+        pitch: number;
+        horizontalFieldOfView: number;
+        verticalFieldOfView: number;
+    };
+    imageCoordinates?: {
+        x: number;
+        y: number;
+    }[];
+};
+
+// @public
+export class OrientedImageRef extends SharedObject {
+    imageToLocation(imageCoordinate: {
+        x: number;
+        y: number;
+    }): Promise<Point>;
+    locationToImage(location: Point): Promise<{
+        x: number;
+        y: number;
+    }>;
+}
+
+// @public
 export const OrientedImageryLayer: ForwardRefExoticComponent<LayerProps & {
 url: string;
-} & RefAttributes<unknown>>;
+} & RefAttributes<OrientedImageryLayerHandle>>;
+
+// @public
+export type OrientedImageryLayerHandle = {
+    searchImages(location: Point, parameters?: OrientedImageSearchParameters): Promise<OrientedImage[]>;
+    getImageForFeature(feature: FeatureRef): Promise<OrientedImage>;
+    getAdjacentImage(image: OrientedImageRef, step: 'next' | 'previous'): Promise<OrientedImage>;
+    supportsSequentialNavigation(): Promise<boolean>;
+    setVisibleFootprints(footprints: OrientedImageFootprint[]): Promise<void>;
+};
 
 // @public
 export type OrientedImageryLayerProps = LayerProps & {
     url: string;
 };
+
+// @public
+export class OrientedImageryLayerRef extends LayerRef {
+    // (undocumented)
+    getAdjacentImage(image: OrientedImageRef, step: 'next' | 'previous'): Promise<OrientedImage>;
+    // (undocumented)
+    getImageForFeature(feature: FeatureRef): Promise<OrientedImage>;
+    // (undocumented)
+    searchImages(location: Point, parameters?: OrientedImageSearchParameters): Promise<OrientedImage[]>;
+    // (undocumented)
+    setVisibleFootprints(footprints: OrientedImageFootprint[]): Promise<void>;
+    // (undocumented)
+    supportsSequentialNavigation(): Promise<boolean>;
+}
+
+// @public
+export type OrientedImageSearchParameters = {
+    maxResults?: number;
+    applyHeightFilter?: boolean;
+};
+
+// @public
+export type OrientedImageType = 'aerial-360-video' | 'aerial-frame-video' | 'horizontal' | 'image-360' | 'inspection' | 'nadir' | 'oblique' | 'terrestrial-360-video' | 'terrestrial-frame-video';
 
 // @public
 export type PersistentCredentialStoreOptions = {
@@ -2027,6 +2114,7 @@ export function SceneLayer(props: SceneLayerProps): null;
 export type SceneLayerProps = LayerProps & {
     url: string;
     labelsEnabled?: boolean;
+    labels?: LabelDefinition[];
 };
 
 // @public
@@ -2100,6 +2188,7 @@ export type SceneViewHandle = {
 // @public
 export type SceneViewProps = {
     style?: StyleProp<ViewStyle>;
+    useSystemTextScale?: boolean;
     camera?: Camera;
     cameraController?: CameraController | null;
     grid?: GridConfig | null;
@@ -2591,6 +2680,12 @@ export type VectorMarkerSymbolLayerSpec = {
 };
 
 // @public
+export class VectorTiledLayerRef extends LayerRef {
+    // (undocumented)
+    getStyleLayers(): Promise<VectorTileStyleLayer[]>;
+}
+
+// @public
 export type VectorTileFeature = {
     id: number | null;
     styleLayerId: string;
@@ -2602,11 +2697,35 @@ export type VectorTileFeature = {
 // @public
 export const VectorTileLayer: ForwardRefExoticComponent<LayerProps & {
 url: string;
-} & RefAttributes<unknown>>;
+styleLayers?: Record<string, VectorTileStyleLayerChange>;
+} & RefAttributes<VectorTileLayerHandle>>;
+
+// @public
+export type VectorTileLayerHandle = {
+    getStyleLayers(): Promise<VectorTileStyleLayer[]>;
+};
 
 // @public
 export type VectorTileLayerProps = LayerProps & {
     url: string;
+    styleLayers?: Record<string, VectorTileStyleLayerChange>;
+};
+
+// @public
+export type VectorTileStyleLayer = {
+    id: string;
+    type: VectorTileStyleLayerType;
+    sourceName: string;
+    sourceLayerName: string;
+    visible: boolean;
+    filterExpression: string | null;
+    isModified: boolean;
+};
+
+// @public
+export type VectorTileStyleLayerChange = {
+    visible?: boolean;
+    filterExpression?: string | null;
 };
 
 // @public
