@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.arcgismaps.LoadStatus
 import com.arcgismaps.geometry.GeometryEngine
 import com.arcgismaps.geometry.Point
 import com.arcgismaps.geometry.Polyline
@@ -48,6 +49,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MapLoadedEventPayload(@Field val spatialReferenceWkid: Int? = null) : Record
@@ -218,16 +221,26 @@ class ExpoArcgisMapView(context: Context, appContext: AppContext) : ComposeHostV
   /** Receives the native map (by reference) from the `<Map>` SharedObject. */
   fun setMap(ref: MapRef?) {
     ref ?: return
-    applyMap(ref.map)
+    applyMap(ref.map, ref)
     // The map may be replaced asynchronously (e.g. once a mobile map package loads) — re-apply then.
-    ref.onMapChanged = { newMap -> applyMap(newMap) }
+    ref.onMapChanged = { newMap -> applyMap(newMap, ref) }
   }
 
-  private fun applyMap(newMap: ArcGISMap) {
+  private fun applyMap(newMap: ArcGISMap, ref: MapRef) {
     map = newMap
     viewState.map = newMap
     loadJob?.cancel()
     loadJob = scope.launch {
+      // A map with neither a basemap nor a web map item takes its spatial reference from its first
+      // layer, and `<Map>`'s layers are added after the map reaches this view (they are its
+      // children's effects). Loaded before then it fails with "Spatial reference is missing", so it
+      // waits for a basemap or a layer (a map that never gets either stays unloaded). On iOS the
+      // view's own load task runs late enough.
+      if (newMap.item == null && newMap.loadStatus.value == LoadStatus.NotLoaded) {
+        combine(newMap.basemap, ref.layersAdded) { basemap, _ ->
+          basemap != null || newMap.operationalLayers.isNotEmpty()
+        }.first { it }
+      }
       newMap.load()
         .onSuccess { onMapLoaded(MapLoadedEventPayload()) }
         .onFailure { error ->
