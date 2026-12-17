@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Map,
   MapView,
@@ -8,6 +7,9 @@ import {
   type VectorTileStyleLayer,
   type VectorTileStyleLayerChange,
 } from 'expo-arcgis';
+import { Button } from '../../components/ui/button';
+
+import { SampleScreen } from '../../src/SampleScreen';
 
 // Esri's World Basemap as a vector tile service (needs the app's API key).
 const WORLD_BASEMAP =
@@ -43,49 +45,30 @@ export default function VectorTileStyleSample() {
     return result;
   }, [hidden, styleLayers]);
 
+  const total = styleLayers.length;
   return (
-    <Map initialViewpoint={{ latitude: 48.8566, longitude: 2.3522, scale: 25_000 }}>
-      <VectorTileLayer ref={layer} url={WORLD_BASEMAP} styleLayers={changes} />
-      <MapView style={{ flex: 1 }}>
-        <View style={styles.bar}>
-          <Text style={styles.label}>
-            {styleLayers.length ? `${styleLayers.length} style layers` : 'Loading the style…'}
-          </Text>
-          {GROUPS.map(({ name }) => {
-            const off = hidden.includes(name);
-            return (
-              <Pressable
-                key={name}
-                style={[styles.chip, off && styles.chipOff]}
-                onPress={() => setHidden((h) => (off ? h.filter((n) => n !== name) : [...h, name]))}
-              >
-                <Text style={[styles.chipText, off && styles.chipTextOff]}>{name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </MapView>
-    </Map>
+    <SampleScreen
+      status={
+        total
+          ? `${total} style layers. Tap a group to hide its layers${hidden.length ? ` (hidden: ${hidden.join(', ')})` : ''}.`
+          : 'Loading the style…'
+      }
+      controls={GROUPS.map(({ name }) => {
+        const off = hidden.includes(name);
+        return (
+          <Button
+            key={name}
+            title={name}
+            variant={off ? 'outline' : 'default'}
+            onPress={() => setHidden((h) => (off ? h.filter((n) => n !== name) : [...h, name]))}
+          />
+        );
+      })}
+    >
+      <Map initialViewpoint={{ latitude: 48.8566, longitude: 2.3522, scale: 25_000 }}>
+        <VectorTileLayer ref={layer} url={WORLD_BASEMAP} styleLayers={changes} />
+        <MapView style={{ flex: 1 }} />
+      </Map>
+    </SampleScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-  },
-  label: { flexBasis: '100%', fontSize: 15, fontWeight: '600', color: '#1f2937' },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#2563eb' },
-  chipOff: { backgroundColor: '#e5e7eb' },
-  chipText: { fontSize: 14, fontWeight: '600', color: 'white' },
-  chipTextOff: { color: '#6b7280', textDecorationLine: 'line-through' },
-});
