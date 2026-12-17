@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +49,14 @@ class MapRef(appContext: AppContext, map: ArcGISMap) : SharedObject(appContext) 
 
   /** Called when [map] is replaced asynchronously (e.g. after a mobile map package finishes loading). */
   var onMapChanged: ((ArcGISMap) -> Unit)? = null
+
+  private val addedLayers = MutableStateFlow(0)
+
+  /**
+   * How many layers `<Map>`'s children have added, for the view: a map with no basemap takes its
+   * spatial reference from its first layer, so the view waits for one before it loads the map.
+   */
+  val layersAdded: StateFlow<Int> = addedLayers.asStateFlow()
   private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
   /** Tracks the last applied basemap style/language/worldview to rebuild when any of them changes. */
@@ -126,6 +135,7 @@ class MapRef(appContext: AppContext, map: ArcGISMap) : SharedObject(appContext) 
 
   fun addLayer(ref: LayerRef) {
     map.operationalLayers.add(ref.layer)
+    addedLayers.update { it + 1 }
   }
 
   fun removeLayer(ref: LayerRef) {

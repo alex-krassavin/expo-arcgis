@@ -250,8 +250,10 @@ private fun ModuleDefinitionBuilder.orientedImageryDefinition(module: Module) {
     AsyncFunction("supportsSequentialNavigation") Coroutine { ref: OrientedImageryLayerRef ->
       ref.imagery.supportsSequentialNavigation()
     }
-    AsyncFunction("setVisibleFootprints") Coroutine { ref: OrientedImageryLayerRef, footprints: List<Map<String, Any?>> ->
-      ref.imagery.setVisibleFootprints(footprints)
+    // The images come as a typed list beside the rest of each footprint: a shared object nested in
+    // a plain object doesn't reach native code as itself. JS's `setVisibleFootprints` splits them.
+    AsyncFunction("setVisibleFootprintsOfImages") Coroutine { ref: OrientedImageryLayerRef, images: List<OrientedImageRef>, footprints: List<Map<String, Any?>> ->
+      ref.imagery.setVisibleFootprints(images, footprints)
     }
   }
   // One image of an oriented imagery layer: comes in search results, never built from JS.
@@ -265,6 +267,10 @@ private fun ModuleDefinitionBuilder.orientedImageryDefinition(module: Module) {
     AsyncFunction("locationToImage") Coroutine { ref: OrientedImageRef, location: Map<String, Any?> ->
       ref.locationToImage(location)
     }
+    AsyncFunction("load") Coroutine { ref: OrientedImageRef ->
+      ref.load()
+    }
+    Property("dataUrl") { ref: OrientedImageRef -> ref.dataUrl }
   }
 }
 

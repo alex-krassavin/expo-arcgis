@@ -15,6 +15,14 @@ public final class OrientedImageRef: SharedObject {
     super.init()
   }
 
+  /// The URL of the image file: nil until the image has loaded.
+  var dataUrl: String? { image.dataURL?.absoluteString }
+
+  /// Loads the image, which fetches its file: its `dataUrl` is set once this resolves.
+  func load() async throws {
+    try await image.load()
+  }
+
   /// The place a pixel shows, in WGS84.
   func imageToLocation(_ coordinate: [String: Any]) async throws -> [String: Any] {
     let pixel = CGPoint(x: number(coordinate["x"]), y: number(coordinate["y"]))
@@ -69,11 +77,13 @@ final class OrientedImagery {
     return layer.supportsSequentialNavigation
   }
 
-  /// Replaces the layer's footprints; each is worked out before any is shown.
-  func setVisibleFootprints(_ footprints: [[String: Any]]) async throws {
+  /// Replaces the layer's footprints, one per image with its options at the same index; each is
+  /// worked out before any is shown.
+  func setVisibleFootprints(_ images: [OrientedImageRef], _ footprints: [[String: Any]]) async throws {
     var built: [OrientedImageFootprint] = []
-    for dict in footprints {
-      guard let image = dict["image"] as? OrientedImageRef else { continue }
+    for (image, dict) in zip(images, footprints) {
+      // A footprint is worked out from the loaded image: an image straight from a search has none.
+      try await image.load()
       let footprint = OrientedImageFootprint(image: image.image)
       if let fill = (dict["fillColor"] as? String).flatMap(UIColor.init(hex:)) { footprint.fillColor = fill }
       if let outline = (dict["outlineColor"] as? String).flatMap(UIColor.init(hex:)) { footprint.outlineColor = outline }
@@ -94,12 +104,13 @@ final class OrientedImagery {
   }
 
   private func serialize(_ image: OrientedImage) -> [String: Any] {
-    [
+    let ref = OrientedImageRef(image: image)
+    return [
       "type": image.kind.map(jsName) as Any,
-      "dataUrl": image.dataURL?.absoluteString as Any,
+      "dataUrl": ref.dataUrl as Any,
       "geometry": image.geometry.map { dictFromGeometry(GeometryEngine.project($0, into: .wgs84) ?? $0) } as Any,
       "attributes": serializeAttributes(image.attributes),
-      "ref": OrientedImageRef(image: image),
+      "ref": ref,
     ]
   }
 }

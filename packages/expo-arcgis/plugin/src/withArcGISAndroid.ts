@@ -37,6 +37,7 @@ export const withArcGISAndroid: ConfigPlugin<ArcGISPluginProps> = (config, props
   config = withEsriMavenRepository(config, props.androidMavenUrl ?? DEFAULT_ESRI_MAVEN_URL);
   config = withArcGISSdkVersions(config, props);
   config = withArcGISKotlinMetadataFix(config);
+  config = withArcGISAarMetadataCheckSkip(config);
 
   if (
     (props.androidCompileSdkVersion ?? REQUIRED_COMPILE_SDK) >= MINOR_VERSIONED_FROM_COMPILE_SDK
@@ -191,3 +192,48 @@ allprojects {
     }
     return cfg;
   });
+
+const AAR_METADATA_MARKER = 'expo-arcgis: skip the AAR metadata check below AGP 9.1';
+
+/**
+ * ArcGIS Maps SDK 300.2's Kotlin Toolkit (geoview-compose, which this module uses) depends on
+ * Jetpack Compose 1.12 (BOM 2026.08.00), AndroidX Core 1.19 and Lifecycle 2.11, whose AAR metadata
+ * asks for Android Gradle plugin 9.1 or newer. React Native 0.86 and older, so Expo SDK 56 and 57,
+ * build with AGP 8.x, and the app's `check<Variant>AarMetadata` task stops those builds. On AGP
+ * below 9.1 the check is skipped. AGP 9.1 and newer (Expo SDK 58 on) keep it.
+ *
+ * The block decides at Gradle time, from the AGP the app actually builds with, so a project that
+ * upgrades AGP gets the check back without a new prebuild.
+ */
+const withArcGISAarMetadataCheckSkip: ConfigPlugin = (config) =>
+  withProjectBuildGradle(config, (cfg) => {
+    if (cfg.modResults.language !== 'groovy') {
+      throw new Error(
+        'expo-arcgis: cannot skip the AAR metadata check — android/build.gradle is not Groovy.'
+      );
+    }
+    cfg.modResults.contents = addAarMetadataCheckSkip(cfg.modResults.contents);
+    return cfg;
+  });
+
+/** Appends the block that skips `check<Variant>AarMetadata` on AGP below 9.1. Idempotent. */
+export function addAarMetadataCheckSkip(projectBuildGradle: string): string {
+  if (projectBuildGradle.includes(AAR_METADATA_MARKER)) {
+    return projectBuildGradle;
+  }
+  return `${projectBuildGradle}
+
+// ${AAR_METADATA_MARKER}. ArcGIS Maps SDK 300.2 depends on Jetpack Compose 1.12 and
+// AndroidX Core 1.19, whose AAR metadata asks for AGP 9.1; React Native 0.86 and older build with AGP 8.x.
+def expoArcgisAgp = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.-')
+if ((expoArcgisAgp[0] as int) < 9 || ((expoArcgisAgp[0] as int) == 9 && (expoArcgisAgp[1] as int) < 1)) {
+  allprojects {
+    tasks.configureEach { task ->
+      if (task.name.startsWith('check') && task.name.endsWith('AarMetadata')) {
+        task.enabled = false
+      }
+    }
+  }
+}
+`;
+}
