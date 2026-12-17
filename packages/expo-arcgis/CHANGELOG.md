@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.1 — 2026-12-17
+
+Android builds on Expo SDK 56 and 57 again, and oriented imagery shows its photos and footprints.
+
+### Added
+
+- `OrientedImageRef.load()` and `OrientedImageRef.dataUrl`: the SDK's `OrientedImage.load()` and
+  the image's file. Images come unloaded from `searchImages`, `getImageForFeature` and
+  `getAdjacentImage`, so their `dataUrl` is `null`: `await image.ref.load()`, then read
+  `image.ref.dataUrl` to show the photo. On Android a local file comes as a `file://` URL.
+
+### Fixed
+
+- Android apps on Expo SDK 56 and 57 failed to build with 0.9.0: `checkDebugAarMetadata` stopped
+  them, because ArcGIS 300.2 brings Jetpack Compose 1.12, AndroidX Core 1.19 and Lifecycle 2.11,
+  whose AAR metadata asks for Android Gradle plugin 9.1, and React Native 0.86 and older build with
+  AGP 8.x. The config plugin now skips the app's AAR metadata check when AGP is below 9.1; Expo SDK
+  58 (AGP 9.2) keeps it. Prebuild again after updating. CI now runs the app's AAR metadata check
+  on every supported Expo SDK.
+- Android: a `<Map>` with no `basemap` and no `portalItem` failed to load ("Spatial reference is
+  missing"): the view loaded it before `<Map>`'s layers were added, so it had nothing to take a
+  spatial reference from. It now waits for a basemap or its first layer, as on iOS.
+- `<OrientedImageryLayer>`'s `setVisibleFootprints` drew nothing: each footprint's `image` (a
+  shared object inside a plain object) didn't reach native code as the image, so the footprint was
+  skipped. The images now go down as a typed list, and each is loaded before its footprint is worked
+  out. The call itself is unchanged.
+
 ## 0.9.0 — 2026-12-09
 
 ArcGIS Maps SDK 300.2.
