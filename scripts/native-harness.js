@@ -11,8 +11,8 @@
 // SDK's own template, React Native and expo-modules-core. `example/` can't do this: it is pinned to
 // one SDK.
 //
-// Platforms: `android` compiles the module's Kotlin, `ios` compiles its Swift (ExpoArcgis scheme),
-// `js` typechecks and bundles an app that imports the library.
+// Platforms: `android` compiles the module's Kotlin and runs the app's AAR metadata check, `ios`
+// compiles its Swift (ExpoArcgis scheme), `js` typechecks and bundles an app that imports the library.
 //
 // The core is packages/expo-arcgis. The packages released next to it (the rest of packages/*, e.g.
 // expo-arcgis-toolkit) are Expo modules built on it. They are packed and installed with the core,
@@ -208,6 +208,12 @@ function buildAndroid(appDir, codeql) {
   const gradleArgs = ['expo-arcgis', ...PACKAGES.map((pkg) => pkg.name)].map(
     (project) => `:${project}:compileDebugKotlin`
   );
+  if (!codeql) {
+    // The app's AAR metadata check: what Esri's AARs ask of the app (AGP, compileSdk) fails here
+    // and nowhere in the modules' own compile. Below AGP 9.1 (Expo SDK 56, 57) the config plugin
+    // skips it, so this also proves that skip still applies.
+    gradleArgs.push(':app:checkDebugAarMetadata');
+  }
   if (process.env.CI || codeql) gradleArgs.push('--no-daemon');
   if (codeql) {
     gradleArgs.push(

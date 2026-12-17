@@ -173,6 +173,7 @@ Secured content needs credentials rather than (or as well as) a key: see
 | iOS archive: `"ArcGIS.xcframework-ios.signature" couldn't be copied to "Signatures"` | Fixed by the plugin's signature cleanup: prebuild again. |
 | iOS with Xcode 27 and Expo SDK 56: Swift errors in `expo-modules-jsi` | Expo SDK 56 below 56.0.23. Run `npx expo install --fix`. |
 | Android: Kotlin metadata errors ("compiled with an incompatible version of Kotlin") | ArcGIS 300.2 ships Kotlin 2.4 metadata; Expo SDK 56 and 57 compile with Kotlin 2.1, SDK 58 with 2.2. The plugin adds `-Xskip-metadata-version-check`: prebuild again. |
+| Android: `checkDebugAarMetadata` fails, "Dependency 'androidx.compose…:1.12.0' requires Android Gradle plugin 9.1.0 or higher" | ArcGIS 300.2 brings Compose 1.12 and AndroidX Core 1.19; Expo SDK 56 and 57 build with AGP 8.x. expo-arcgis 0.9.1 and later skip the check below AGP 9.1: update, then prebuild again. |
 | Android: `Failed to find target with hash string 'android-37'` | compileSdk 37 is published as `android-37.0`; the plugin adds `compileSdkMinor`. Prebuild again, and install the Android 37 SDK platform. |
 | Android: cannot resolve `com.esri:arcgis-maps-kotlin` | Esri's Maven repository is missing: prebuild with the plugin, or set `androidMavenUrl` if a mirror is required. |
 | Plugin error `android/app/build.gradle is not Groovy` | The plugin edits Groovy build files only; Kotlin DSL (`.gradle.kts`) app modules are not supported. |

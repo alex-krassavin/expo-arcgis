@@ -1,4 +1,4 @@
-import { setCompileSdkMinor } from '../withArcGISAndroid';
+import { addAarMetadataCheckSkip, setCompileSdkMinor } from '../withArcGISAndroid';
 
 // The app module's build.gradle as Expo's template generates it.
 const APP_BUILD_GRADLE = `apply plugin: "com.android.application"
@@ -56,5 +56,33 @@ describe(setCompileSdkMinor, () => {
 
   it('throws rather than silently producing a project that still fails in R8', () => {
     expect(() => setCompileSdkMinor('android {\n}\n', 0)).toThrow(/no compileSdk assignment/);
+  });
+});
+
+describe(addAarMetadataCheckSkip, () => {
+  const PROJECT_BUILD_GRADLE = `buildscript {
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+  }
+}
+
+apply plugin: "expo-root-project"
+`;
+
+  it('appends a block that skips check<Variant>AarMetadata only below AGP 9.1', () => {
+    const result = addAarMetadataCheckSkip(PROJECT_BUILD_GRADLE);
+
+    expect(result.startsWith(PROJECT_BUILD_GRADLE)).toBe(true);
+    expect(result).toContain('com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION');
+    expect(result).toContain(
+      '(expoArcgisAgp[0] as int) < 9 || ((expoArcgisAgp[0] as int) == 9 && (expoArcgisAgp[1] as int) < 1)'
+    );
+    expect(result).toContain("task.name.startsWith('check') && task.name.endsWith('AarMetadata')");
+  });
+
+  it('is idempotent, so repeated prebuilds do not stack the block up', () => {
+    const once = addAarMetadataCheckSkip(PROJECT_BUILD_GRADLE);
+
+    expect(addAarMetadataCheckSkip(once)).toBe(once);
   });
 });

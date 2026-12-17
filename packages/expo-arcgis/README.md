@@ -49,7 +49,9 @@ bundle — so the table is what CI checks, not a guess:
 
 The iOS and Android minimums come from ArcGIS Maps SDK 300.2; the config plugin raises your app to
 them. On **Xcode 27**, Expo SDK 56 builds only from **56.0.23** on (`npx expo install --fix`) —
-earlier `expo-modules-jsi` releases don't compile with its Swift.
+earlier `expo-modules-jsi` releases don't compile with its Swift. On Android, ArcGIS 300.2 brings
+Jetpack Compose 1.12 and AndroidX Core 1.19, which ask for Android Gradle plugin 9.1; Expo SDK 56
+and 57 build with AGP 8.x, so below 9.1 the plugin skips the app's AAR metadata check (from 0.9.1).
 
 This is a native module — it does **not** run in Expo Go. Use a development build (`expo prebuild` + `run:ios`/`run:android`).
 
