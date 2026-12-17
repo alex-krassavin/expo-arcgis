@@ -73,7 +73,7 @@ All take `LayerProps` plus:
 | `<KmlLayer>` | `url` (remote `.kml`/`.kmz` or local file) | `KmlLayerHandle`: `getNodes`, `playTour` / `pauseTour` / `resetTour` (iOS only) |
 | `<AnnotationLayer>` | `url` | |
 | `<DimensionLayer>` | `url` | |
-| `<OrientedImageryLayer>` | `url` | `OrientedImageryLayerHandle`: `searchImages(point, { maxResults?, applyHeightFilter? })`, `getImageForFeature(featureRef)`, `getAdjacentImage(imageRef, 'next' \| 'previous')`, `supportsSequentialNavigation()`, `setVisibleFootprints([{ image, fillColor?, outlineColor?, view?, imageCoordinates? }])`. Each `OrientedImage` has `type`, `dataUrl`, `geometry`, `attributes` and `ref` (`imageToLocation`, `locationToImage`). |
+| `<OrientedImageryLayer>` | `url` | `OrientedImageryLayerHandle`: `searchImages(point, { maxResults?, applyHeightFilter? })`, `getImageForFeature(featureRef)`, `getAdjacentImage(imageRef, 'next' \| 'previous')`, `supportsSequentialNavigation()`, `setVisibleFootprints([{ image, fillColor?, outlineColor?, view?, imageCoordinates? }])`. Each `OrientedImage` has `type`, `dataUrl`, `geometry`, `attributes` and `ref` (`load()`, `dataUrl`, `imageToLocation`, `locationToImage`). Images come unloaded: `await image.ref.load()`, then `image.ref.dataUrl` is the photo. |
 | `<SubtypeFeatureLayer>` | `url` | |
 | `<DynamicEntityLayer>` | stream service or custom feed | see [real-time-and-location.md](real-time-and-location.md) |
 | `<SceneLayer>`, `<IntegratedMeshLayer>`, `<PointCloudLayer>`, `<Ogc3DTilesLayer>`, `<BuildingSceneLayer>`, `<GaussianSplatLayer>` | 3D layers | see [3d-and-analysis.md](3d-and-analysis.md) |

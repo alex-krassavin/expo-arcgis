@@ -100,7 +100,16 @@ export declare class OrientedImageryLayerRef extends LayerRef {
   getImageForFeature(feature: FeatureRef): Promise<OrientedImage>;
   getAdjacentImage(image: OrientedImageRef, step: 'next' | 'previous'): Promise<OrientedImage>;
   supportsSequentialNavigation(): Promise<boolean>;
+  /** Added in JS (`layers.tsx`) over `setVisibleFootprintsOfImages`. */
   setVisibleFootprints(footprints: OrientedImageFootprint[]): Promise<void>;
+  /**
+   * @internal The native side of `setVisibleFootprints`: the images as a typed list, each
+   * footprint's other options at the same index.
+   */
+  setVisibleFootprintsOfImages(
+    images: OrientedImageRef[],
+    footprints: Omit<OrientedImageFootprint, 'image'>[]
+  ): Promise<void>;
 }
 
 /** Reference to a native `KmlLayer` — a `LayerRef` plus `getNodes` and tour controls (mirrors `KmlLayerHandle`). */
@@ -263,6 +272,13 @@ export declare class OrientedImageRef extends SharedObject {
   imageToLocation(imageCoordinate: { x: number; y: number }): Promise<Point>;
   /** The pixel of the image that shows a location. */
   locationToImage(location: Point): Promise<{ x: number; y: number }>;
+  /**
+   * Loads the image, which fetches its file: an image from a search or a sequence step comes
+   * unloaded, with no `dataUrl`. Mirrors the native `OrientedImage.load()`.
+   */
+  load(): Promise<void>;
+  /** The URL of the image file (a local `file://` once fetched), or `null` until `load()` resolves. */
+  readonly dataUrl: string | null;
 }
 
 /**

@@ -152,8 +152,10 @@ public class ExpoArcgisGeometryModule: Module {
       AsyncFunction("supportsSequentialNavigation") { (ref: OrientedImageryLayerRef) in
         try await ref.imagery.supportsSequentialNavigation()
       }
-      AsyncFunction("setVisibleFootprints") { (ref: OrientedImageryLayerRef, footprints: [[String: Any]]) in
-        try await ref.imagery.setVisibleFootprints(footprints)
+      // The images come as a typed list beside the rest of each footprint: a shared object nested
+      // in a plain object doesn't reach native code as itself. JS's `setVisibleFootprints` splits them.
+      AsyncFunction("setVisibleFootprintsOfImages") { (ref: OrientedImageryLayerRef, images: [OrientedImageRef], footprints: [[String: Any]]) in
+        try await ref.imagery.setVisibleFootprints(images, footprints)
       }
     }
     // One image of an oriented imagery layer: comes in search results, never built from JS.
@@ -164,6 +166,10 @@ public class ExpoArcgisGeometryModule: Module {
       AsyncFunction("locationToImage") { (ref: OrientedImageRef, location: [String: Any]) in
         try await ref.locationToImage(location)
       }
+      AsyncFunction("load") { (ref: OrientedImageRef) in
+        try await ref.load()
+      }
+      Property("dataUrl") { (ref: OrientedImageRef) in ref.dataUrl }
     }
     // GaussianSplatLayer (ArcGIS 300.2) — 3D Gaussian splats from a scene service or portal item.
     Class(GaussianSplatLayerRef.self) {

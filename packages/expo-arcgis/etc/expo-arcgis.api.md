@@ -1627,10 +1627,12 @@ export type OrientedImageFootprint = {
 
 // @public
 export class OrientedImageRef extends SharedObject {
+    readonly dataUrl: string | null;
     imageToLocation(imageCoordinate: {
         x: number;
         y: number;
     }): Promise<Point>;
+    load(): Promise<void>;
     locationToImage(location: Point): Promise<{
         x: number;
         y: number;
@@ -1664,8 +1666,9 @@ export class OrientedImageryLayerRef extends LayerRef {
     getImageForFeature(feature: FeatureRef): Promise<OrientedImage>;
     // (undocumented)
     searchImages(location: Point, parameters?: OrientedImageSearchParameters): Promise<OrientedImage[]>;
-    // (undocumented)
     setVisibleFootprints(footprints: OrientedImageFootprint[]): Promise<void>;
+    // @internal
+    setVisibleFootprintsOfImages(images: OrientedImageRef[], footprints: Omit<OrientedImageFootprint, 'image'>[]): Promise<void>;
     // (undocumented)
     supportsSequentialNavigation(): Promise<boolean>;
 }

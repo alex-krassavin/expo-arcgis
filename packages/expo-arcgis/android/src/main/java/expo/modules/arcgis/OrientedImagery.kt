@@ -20,6 +20,15 @@ import expo.modules.kotlin.sharedobjects.SharedObject
  * converts between the image's pixels and the places they show.
  */
 class OrientedImageRef(context: AppContext, val image: OrientedImage) : SharedObject(context) {
+  /** The URI of the image file, null until the image has loaded. A local file path gets `file://`. */
+  val dataUrl: String?
+    get() = image.dataUri?.let { if (it.startsWith("/")) "file://$it" else it }
+
+  /** Loads the image, which fetches its file: its [dataUrl] is set once this returns. */
+  suspend fun load() {
+    image.load().getOrThrow()
+  }
+
   /** The place a pixel shows, in WGS84. */
   suspend fun imageToLocation(coordinate: Map<String, Any?>): Map<String, Any?> {
     val pixel = DoubleXY(
@@ -66,10 +75,14 @@ internal class OrientedImagery(private val context: AppContext, private val laye
     return layer.supportsSequentialNavigation
   }
 
-  /** Replaces the layer's footprints; each is worked out before any is shown. */
-  suspend fun setVisibleFootprints(footprints: List<Map<String, Any?>>) {
-    val built = footprints.mapNotNull { dict ->
-      val image = dict["image"] as? OrientedImageRef ?: return@mapNotNull null
+  /**
+   * Replaces the layer's footprints, one per image with its options at the same index; each is
+   * worked out before any is shown.
+   */
+  suspend fun setVisibleFootprints(images: List<OrientedImageRef>, footprints: List<Map<String, Any?>>) {
+    val built = images.zip(footprints).map { (image, dict) ->
+      // A footprint is worked out from the loaded image: an image straight from a search has none.
+      image.load()
       val footprint = OrientedImageFootprint(image.image)
       colorOf(dict["fillColor"])?.let { footprint.fillColor = it }
       colorOf(dict["outlineColor"])?.let { footprint.outlineColor = it }
@@ -94,15 +107,18 @@ internal class OrientedImagery(private val context: AppContext, private val laye
     layer.visibleFootprints.addAll(built)
   }
 
-  private fun serialize(image: OrientedImage): Map<String, Any?> = mapOf(
-    "type" to image.type.jsName(),
-    "dataUrl" to image.dataUri,
-    "geometry" to image.geometry?.let { geometry ->
-      dictFromGeometry(GeometryEngine.projectOrNull(geometry, SpatialReference.wgs84()) ?: geometry)
-    },
-    "attributes" to serializeAttributes(image.attributes),
-    "ref" to OrientedImageRef(context, image),
-  )
+  private fun serialize(image: OrientedImage): Map<String, Any?> {
+    val ref = OrientedImageRef(context, image)
+    return mapOf(
+      "type" to image.type.jsName(),
+      "dataUrl" to ref.dataUrl,
+      "geometry" to image.geometry?.let { geometry ->
+        dictFromGeometry(GeometryEngine.projectOrNull(geometry, SpatialReference.wgs84()) ?: geometry)
+      },
+      "attributes" to serializeAttributes(image.attributes),
+      "ref" to ref,
+    )
+  }
 }
 
 private fun Map<*, *>.number(key: String): Double = (this[key] as? Number)?.toDouble() ?: 0.0

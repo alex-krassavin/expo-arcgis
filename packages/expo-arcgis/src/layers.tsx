@@ -135,7 +135,17 @@ export const BuildingSceneLayer = createLayerComponent<BuildingSceneLayerProps>(
 export const OrientedImageryLayer = createLayerComponent<
   OrientedImageryLayerProps,
   OrientedImageryLayerHandle
->('OrientedImageryLayer', (props) => new ExpoArcgisGeometryModule.OrientedImageryLayerRef(props));
+>('OrientedImageryLayer', (props) => {
+  const ref = new ExpoArcgisGeometryModule.OrientedImageryLayerRef(props);
+  // A shared object nested in a plain object doesn't reach native code as itself, so each
+  // footprint's image goes down as a typed list beside the rest of its options.
+  ref.setVisibleFootprints = (footprints) =>
+    ref.setVisibleFootprintsOfImages(
+      footprints.map((footprint) => footprint.image),
+      footprints.map(({ image: _image, ...options }) => options)
+    );
+  return ref;
+});
 
 const GaussianSplatLayerComponent = createLayerComponent<GaussianSplatLayerProps>(
   'GaussianSplatLayer',

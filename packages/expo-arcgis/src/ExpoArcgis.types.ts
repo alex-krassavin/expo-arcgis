@@ -1470,7 +1470,10 @@ export type OrientedImageType =
 export type OrientedImage = {
   /** How the image was captured, or `null` when the layer doesn't say. */
   type: OrientedImageType | null;
-  /** The URL of the image file, or `null` when there is none. */
+  /**
+   * The URL of the image file, or `null` until the image has loaded: images come unloaded from a
+   * search, so `await image.ref.load()` and read `image.ref.dataUrl` to show the photo.
+   */
   dataUrl: string | null;
   /** Where the camera was, in WGS84. */
   geometry: Geometry | null;
